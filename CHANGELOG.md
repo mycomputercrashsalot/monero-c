@@ -11,6 +11,11 @@
 
 ### Changed
 
+* `monero_wallet_check_tx_key()` answers a check that is not good for a key that the transaction did not sign with or an address that the transaction
+  did not pay, instead of a check that is always good when the call does not fail. A not-good check still says where the transaction is and how much
+  the address received with it, which is zero. The change follows the monero-cpp that this release carries, and a binding that tests the answer of a
+  key that is not the one of the transaction has to read `is_good` as false.
+
 * `monero_wallet_open()` takes the permission of the group and the others away from the wallet file and its `.keys` file when they have it and belong to
   the user that opens the wallet, so a wallet that was made with a looser umask, or by another program, is for its owner after the first open. A mode
   0644 becomes 0600, and the owner bits stay as they are. The open doesn't fail if the mode can't be changed, and a wallet that doesn't open is left as it was.

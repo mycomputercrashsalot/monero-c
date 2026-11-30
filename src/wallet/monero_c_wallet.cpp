@@ -2143,6 +2143,7 @@ monero_result monero_wallet_light_wallet_exists(const char* config_json, ::moner
   if (!require(config_json, "config_json") || !require(connection, "connection") || !require(out_exists, "out_exists")) return MONERO_ERROR;
   return guard([&] {
     std::shared_ptr<monero::monero_wallet_config> config = light_config_of(config_json);
+    config_wipe wipe_config(*config);
 
     // a config with neither a seed nor keys has no address to ask the server about
     if (config->m_seed == boost::none && config->m_primary_address == boost::none) {
