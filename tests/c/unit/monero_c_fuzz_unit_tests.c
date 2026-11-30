@@ -287,7 +287,7 @@ static void wallet_import_outputs(const fixtures* fx, const char* input, size_t 
 }
 
 STRING_TARGET(wallet_submit_txs, monero_wallet_submit_txs(fx->full, input, &out))
-STRING_TARGET(wallet_sign_txs, monero_wallet_sign_txs(fx->full, input, &out))
+STRING_TARGET(wallet_sign_txs, monero_wallet_sign_txs(fx->full, input, input, &out))
 STRING_TARGET(wallet_relay_tx, monero_wallet_relay_tx(fx->full, input, &out))
 STRING_TARGET(wallet_sign_multisig_tx_hex, monero_wallet_sign_multisig_tx_hex(fx->full, input, &out))
 STRING_TARGET(wallet_submit_multisig_tx_hex, monero_wallet_submit_multisig_tx_hex(fx->full, input, &out))

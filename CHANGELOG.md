@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Breaking changes
+
+* **`monero_wallet_sign_txs()`** takes `expected_commitment` after `unsigned_tx_hex`, the "unsignedCommitment" that `monero_wallet_describe_tx_set()`
+  answered for the same set, and refuses a set that does not match it, so the set that signs is the set that was described. NULL skips the check, and
+  an empty string is refused. It changes the signature of the function: a program built with the headers of 0.4.x has to be rebuilt.
+
 ### Fixed
 
 * The files of a full wallet are never readable for the group and the others, not even for the time between their creation and the `chmod` that came

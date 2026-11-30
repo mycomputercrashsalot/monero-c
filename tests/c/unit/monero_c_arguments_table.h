@@ -293,7 +293,7 @@ static monero_result call_monero_wallet_set_tx_note(void** a) { return monero_wa
 static monero_result call_monero_wallet_set_tx_notes(void** a) { return monero_wallet_set_tx_notes((monero_wallet*) a[0], (const char* const*) a[1], (const char* const*) a[2], *(size_t*) a[3]); }
 static monero_result call_monero_wallet_sign_message(void** a) { return monero_wallet_sign_message((monero_wallet*) a[0], (const char*) a[1], *(int32_t*) a[2], *(uint32_t*) a[3], *(uint32_t*) a[4], (char**) a[5]); }
 static monero_result call_monero_wallet_sign_multisig_tx_hex(void** a) { return monero_wallet_sign_multisig_tx_hex((monero_wallet*) a[0], (const char*) a[1], (char**) a[2]); }
-static monero_result call_monero_wallet_sign_txs(void** a) { return monero_wallet_sign_txs((monero_wallet*) a[0], (const char*) a[1], (char**) a[2]); }
+static monero_result call_monero_wallet_sign_txs(void** a) { return monero_wallet_sign_txs((monero_wallet*) a[0], (const char*) a[1], (const char*) a[2], (char**) a[3]); }
 static monero_result call_monero_wallet_start_mining(void** a) { return monero_wallet_start_mining((monero_wallet*) a[0], (const uint64_t*) a[1], (const bool*) a[2], (const bool*) a[3]); }
 static monero_result call_monero_wallet_start_syncing(void** a) { return monero_wallet_start_syncing((monero_wallet*) a[0], *(uint64_t*) a[1]); }
 static monero_result call_monero_wallet_stop_mining(void** a) { return monero_wallet_stop_mining((monero_wallet*) a[0]); }
@@ -603,7 +603,7 @@ static const arg_function g_functions[] = {
   {"monero_wallet_set_tx_notes", call_monero_wallet_set_tx_notes, 4, {K_WALLET, K_STRS, K_STRS, K_SIZE}, {"wallet", "tx_hashes", "notes", "num_tx_hashes"}, 0x7, RET_RESULT},
   {"monero_wallet_sign_message", call_monero_wallet_sign_message, 6, {K_WALLET, K_STR, K_I32, K_U32, K_U32, K_OUT_STR}, {"wallet", "message", "signature_type", "account_idx", "subaddress_idx", "out_signature"}, 0x23, RET_RESULT},
   {"monero_wallet_sign_multisig_tx_hex", call_monero_wallet_sign_multisig_tx_hex, 3, {K_WALLET, K_STR, K_OUT_STR}, {"wallet", "multisig_tx_hex", "out_json"}, 0x7, RET_RESULT},
-  {"monero_wallet_sign_txs", call_monero_wallet_sign_txs, 3, {K_WALLET, K_STR, K_OUT_STR}, {"wallet", "unsigned_tx_hex", "out_json"}, 0x7, RET_RESULT},
+  {"monero_wallet_sign_txs", call_monero_wallet_sign_txs, 4, {K_WALLET, K_STR, K_STR, K_OUT_STR}, {"wallet", "unsigned_tx_hex", "expected_commitment", "out_json"}, 0xb, RET_RESULT},
   {"monero_wallet_start_mining", call_monero_wallet_start_mining, 4, {K_WALLET, K_PU64, K_PBOOL, K_PBOOL}, {"wallet", "num_threads", "background_mining", "ignore_battery"}, 0x1, RET_RESULT},
   {"monero_wallet_start_syncing", call_monero_wallet_start_syncing, 2, {K_WALLET, K_U64}, {"wallet", "sync_period_ms"}, 0x1, RET_RESULT},
   {"monero_wallet_stop_mining", call_monero_wallet_stop_mining, 1, {K_WALLET}, {"wallet"}, 0x1, RET_RESULT},

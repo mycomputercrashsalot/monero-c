@@ -1409,10 +1409,13 @@ MONERO_EXPORT monero_result monero_wallet_submit_txs(monero_wallet* wallet, cons
  *
  * @param wallet is the wallet handle
  * @param unsigned_tx_hex is the unsigned transaction hex, from when the transactions were created
+ * @param expected_commitment is the "unsignedCommitment" that monero_wallet_describe_tx_set() answered
+ *   for the same set, and the sign refuses a set that does not match it, or NULL to skip the check. An empty
+ *   string is refused, since no set answers it: the commitment is the one of a describe, or the check is skipped
  * @param out_json receives the tx set of the signed transactions, a JSON object with its "txs" and its hex. Free with monero_utils_free()
  * @return MONERO_OK or MONERO_ERROR
  */
-MONERO_EXPORT monero_result monero_wallet_sign_txs(monero_wallet* wallet, const char* unsigned_tx_hex, char** out_json);
+MONERO_EXPORT monero_result monero_wallet_sign_txs(monero_wallet* wallet, const char* unsigned_tx_hex, const char* expected_commitment, char** out_json);
 
 /**
  * Describe a transaction set with unsigned or multisig hex as structured transactions. Only the hex

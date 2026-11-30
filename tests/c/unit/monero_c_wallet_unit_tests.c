@@ -285,6 +285,12 @@ static void test_restore_and_open(void) {
     bool is_view_only = true;
     EXPECT_OK(monero_wallet_is_view_only(wallet, &is_view_only));
     CHECK(!is_view_only);
+
+    // only NULL skips the commitment check: an empty string is no commitment that a describe answered, so it is refused
+    char* signed_set = NULL;
+    EXPECT_ERR_MSG(monero_wallet_sign_txs(wallet, "00", "", &signed_set), "expected_commitment must not be empty");
+    CHECK(signed_set == NULL);
+
     monero_wallet_free(wallet);
     wallet = NULL;
   }
@@ -637,7 +643,7 @@ static void test_every_function_rejects_null_wallet(void) {
   EXPECT_ERR_MSG(monero_wallet_relay_txs(NULL, NULL, 0, &json), "wallet must not be null");
   EXPECT_ERR_MSG(monero_wallet_relay_txs_json(NULL, "x", &json), "wallet must not be null");
   EXPECT_ERR_MSG(monero_wallet_submit_txs(NULL, "x", &json), "wallet must not be null");
-  EXPECT_ERR_MSG(monero_wallet_sign_txs(NULL, "x", &json), "wallet must not be null");
+  EXPECT_ERR_MSG(monero_wallet_sign_txs(NULL, "x", NULL, &json), "wallet must not be null");
   EXPECT_ERR_MSG(monero_wallet_describe_tx_set(NULL, "x", &json), "wallet must not be null");
   EXPECT_ERR_MSG(monero_wallet_describe_unsigned_tx_set(NULL, "x", &json), "wallet must not be null");
   EXPECT_ERR_MSG(monero_wallet_describe_multisig_tx_set(NULL, "x", &json), "wallet must not be null");

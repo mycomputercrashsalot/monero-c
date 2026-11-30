@@ -71,6 +71,7 @@ using monero_c::optional_of;
 using monero_c::require;
 using monero_c::reset_out;
 using monero_c::safe_str;
+using monero_c::set_last_error;
 using monero_c::string_array;
 
 // holds the base class, so full and keys-only wallets share one handle type
@@ -1789,12 +1790,18 @@ monero_result monero_wallet_submit_txs(::monero_wallet* wallet, const char* sign
   return guard([&] { *out_json = dup_string(json_of_strings(wallet->wallet->submit_txs(std::string(signed_tx_hex)))); });
 }
 
-monero_result monero_wallet_sign_txs(::monero_wallet* wallet, const char* unsigned_tx_hex, char** out_json) {
+monero_result monero_wallet_sign_txs(::monero_wallet* wallet, const char* unsigned_tx_hex, const char* expected_commitment, char** out_json) {
   reset_out(out_json);
   if (!require(wallet, "wallet") || !require(unsigned_tx_hex, "unsigned_tx_hex") || !require(out_json, "out_json")) return MONERO_ERROR;
+  // only NULL skips the check: an empty string is no commitment that a describe answered, and letting it through would fail the match of every set
+  if (expected_commitment != NULL && expected_commitment[0] == '\0') {
+    set_last_error("expected_commitment must not be empty", MONERO_ERROR_INVALID_ARGUMENT);
+    return MONERO_ERROR;
+  }
   return guard([&] {
     // the txs of a signed set have no block, set or transfers, so nothing points back at them and there is nothing to release
-    monero::monero_tx_set tx_set = wallet->wallet->sign_txs(std::string(unsigned_tx_hex));
+    monero::monero_tx_set tx_set = wallet->wallet->sign_txs(std::string(unsigned_tx_hex),
+        expected_commitment == NULL ? boost::optional<std::string>() : boost::optional<std::string>(expected_commitment));
     *out_json = dup_string(tx_set.serialize());
   });
 }
