@@ -96,13 +96,15 @@ jobs:
       - name: Reset the ccache statistics
         run: ccache --zero-stats
 
-      # the repo of msys2 dropped the package, so the version it had is taken from its archive
-      - name: Install unbound v1.23.1
+      # the repo of msys2 dropped the packages, so the versions it had are taken from its archive
+      - name: Install ldns v1.9.2 and unbound v1.23.1
         shell: msys2 {0}
         run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ldns-1.9.2-2-any.pkg.tar.zst
           wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst
+          echo "6e6aabe10c4a0829be9efde64d15f4fb98f39ffc642a337de07204c8c28f1be6  mingw-w64-x86_64-ldns-1.9.2-2-any.pkg.tar.zst" | sha256sum -c
           echo "8a6849dc17c001de14c5ca7a7cfa1feaba3a80858d48640e5f8a36c9e016e517  mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst" | sha256sum -c
-          pacman -U --noconfirm mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst
+          pacman -U --noconfirm mingw-w64-x86_64-ldns-1.9.2-2-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst
 
       - name: Install ICU v76.1
         shell: msys2 {0}
