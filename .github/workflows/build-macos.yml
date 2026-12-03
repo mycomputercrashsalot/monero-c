@@ -34,12 +34,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          # the standard arm64 pool did not answer a whole morning, so the arm64 runs on the
+          # larger runner of the same image, which is its own pool
+          - os: macos-15-xlarge
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
             attempt: 1
-          - os: macos-15
+          - os: macos-15-xlarge
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
