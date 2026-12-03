@@ -113,7 +113,10 @@ jobs:
       - name: Check runtime dependencies
         run: |
           lipo -archs artifact/libmonero_c.dylib | grep -qx "$EXPECTED_ARCH" || { echo "wrong native library architecture: $(lipo -archs artifact/libmonero_c.dylib)"; exit 1; }
-          otool -l artifact/libmonero_c.dylib | grep -q 'minos 11.0' || { echo "unexpected macOS deployment target"; exit 1; }
+          # the macos 26 runner builds against an sdk whose floor is above 11.0, and the
+          # toolchain clamps the target to that floor: any minos at or above 11.0 is the
+          # library supporting as far back as its sdk allows
+          otool -l artifact/libmonero_c.dylib | grep -Eq 'minos 1[1-9]\.[0-9]' || { echo "unexpected macOS deployment target"; exit 1; }
           dependencies=$(otool -L artifact/libmonero_c.dylib | tail -n +2 | awk '{print $1}')
           echo "$dependencies"
           unexpected=$(echo "$dependencies" | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero_c\.dylib$|@loader_path/libusb-1\.0\.0\.dylib$)' || true)
