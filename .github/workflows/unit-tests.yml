@@ -173,6 +173,7 @@ jobs:
         shell: msys2 {0}
         run: bin/install_msys2_pins.sh libsodium
 
+
       - name: Check runtime dependencies
         run: |
           # ntldd reports the Windows API sets and some system DLLs as not found, so only the MinGW libraries are checked
