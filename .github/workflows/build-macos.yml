@@ -12,7 +12,6 @@ jobs:
     name: ${{ matrix.cpu }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
-<<<<<<< HEAD
     # actions: write for the replacement of the ccache, which only main saves
     permissions:
       contents: read
@@ -27,35 +26,22 @@ jobs:
       CCACHE_MAXSIZE: 1G
       CCACHE_COMPRESS: "1"
 
-    # The arm64 runner is sometimes not acquired at all, which cancels the job before a step runs, so
-    # the first of its two attempts is soft: only the second can fail the build. The x86_64 runner
-    # has not shown the problem, so it runs once.
-=======
-    # the arm64 runner is sometimes not acquired at all, which fails the job before a step runs, so
-    # the first of its two attempts is soft and sits on the macos-14 pool while the second sits on
-    # the macos-26 pool, which is new and answers: a pool that does not answer does not take both
-    # down, and only the second can fail the build. the x86_64 runner has not shown the problem.
->>>>>>> 8b99a72 (ci: the two attempts of the mac arm64 build sit on different pools of runners)
-    continue-on-error: ${{ matrix.attempt == 1 && matrix.cpu == 'arm64' }}
+    # the standard arm64 pools of macos-14 and macos-15 did not answer a whole day: a runner that
+    # is never acquired cancels the job before a step runs, and that cancellation is the one thing
+    # continue-on-error does not catch, so it takes the whole run down with it. the macos-26 pool
+    # answered every time it was tried, so the arm64 builds there and nowhere else.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
-            arch: mac-arm64
-            cpu: arm64
-            march: armv8-a
-            attempt: 1
           - os: macos-26
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
-            attempt: 2
           - os: macos-15-intel
             arch: mac-x86_64
             cpu: x86_64
             march: x86-64
-            attempt: 1
 
     steps:
       - name: Checkout repository
