@@ -90,7 +90,7 @@ jobs:
       matrix:
         include:
           - platform: macOS arm64
-            os: macos-15
+            os: macos-26
             artifact: mac-arm64
             filearch: arm64
           - platform: macOS x86_64
