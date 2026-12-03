@@ -44,8 +44,6 @@ jobs:
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ccache
             mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-zeromq
-            mingw-w64-x86_64-libsodium
             mingw-w64-x86_64-protobuf
             mingw-w64-x86_64-expat
             mingw-w64-x86_64-ntldd
@@ -99,6 +97,15 @@ jobs:
         run: ccache --zero-stats
 
       # the repo of msys2 dropped the packages, so the versions it had are taken from its archive
+      - name: Install zeromq v4.3.5 and libsodium v1.0.22
+        shell: msys2 {0}
+        run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
+          echo "cc6774083f8f94d460267ac64165306a6989ea1d35d823c3dbf0c372b2b436ca  mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst" | sha256sum -c
+          echo "e8d8bc169fa122eccfc3e4252615937a62fa0bd6ca21ed4912bac48d6ed2f870  mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst" | sha256sum -c
+          pacman -U --noconfirm mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
+
       - name: Install ldns v1.9.2 and unbound v1.23.1
         shell: msys2 {0}
         run: |
