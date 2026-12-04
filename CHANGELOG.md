@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0-alpha.2 (2026-12-04)
+
+### Fixed
+
+* **`monero_wallet_describe_tx_set()`** no longer refuses a wallet that only reads: the describe of an unsigned set needs
+  the view key alone, which the commitment it answers is taken with, so a wallet that only reads can describe the set
+  that it built and hand the commitment to the wallet that signs. The guard stays on the sign, which needs the spend key.
+* The builds of macOS name their deployment target for cmake, which the SDK of the macos-26 runner would else raise to
+  its own floor, and the library checks read their artifacts on the pools that answer.
+* The tests of .NET name the minor of the ABI that the binding loads.
+
 ## 0.5.0-alpha.1 (2026-12-02)
 
 ### Breaking changes
