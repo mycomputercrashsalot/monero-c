@@ -78,7 +78,7 @@ jobs:
             platform: linux-x86_64
             python: python3
           - name: macOS
-            os: macos-15
+            os: macos-26
             artifact: monero-c-mac-arm64
             platform: mac-arm64
             python: python3
