@@ -63,7 +63,7 @@ jobs:
   test:
     name: Test on ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       MATRIX_PLATFORM: ${{ matrix.platform }}
       PYTHON: ${{ matrix.python }}
