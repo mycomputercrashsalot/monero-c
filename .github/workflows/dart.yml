@@ -78,9 +78,10 @@ jobs:
             platform: linux-x86_64
             python: python3
           - name: macOS
-            # a self-hosted arm64 runner of the fork's owner, which no pool window flakes:
-            # the test runs the arm64 library and needs an arm64 machine, which it provides
-            os: mac-local
+            # the macos 26 pool answers with an arm64 runner, which the test needs since it
+            # runs the arm64 library: a self-hosted runner cannot take it, since the checks
+            # of the pr run in the repo of the pr's target, where no runner of ours is
+            os: macos-26
             artifact: monero-c-mac-arm64
             platform: mac-arm64
             python: python3
