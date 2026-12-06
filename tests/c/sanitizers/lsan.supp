@@ -1,0 +1,9 @@
+# the vendored monero-project's static initializations, which are built once per
+# process and never freed by design
+leak:cryptonote::checkpoints::init_default_checkpoints
+leak:cryptonote::checkpoints::add_checkpoint
+# the epee client factory holds its clients for the process lifetime
+leak:epee::net_utils::blocked_mode_client
+leak:net::http::client_factory
+# boost::asio timer queues behind the epee io context
+leak:boost::asio::detail::timer_queue
