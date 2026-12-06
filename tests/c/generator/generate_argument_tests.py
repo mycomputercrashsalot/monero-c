@@ -14,8 +14,8 @@ import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-HEADERS = ['src/utils/monero_c_utils.h', 'src/common/monero_c_rpc_connection.h', 'src/wallet/monero_c_wallet.h', 'src/daemon/monero_c_daemon.h']
-SOURCES = ['src/utils/monero_c_utils.cpp', 'src/common/monero_c_rpc_connection.cpp', 'src/wallet/monero_c_wallet.cpp', 'src/daemon/monero_c_daemon.cpp']
+HEADERS = ['src/utils/monero_c_utils.h', 'src/utils/monero_c_pq.h', 'src/common/monero_c_rpc_connection.h', 'src/wallet/monero_c_wallet.h', 'src/daemon/monero_c_daemon.h']
+SOURCES = ['src/utils/monero_c_utils.cpp', 'src/utils/monero_c_pq.cpp', 'src/common/monero_c_rpc_connection.cpp', 'src/wallet/monero_c_wallet.cpp', 'src/daemon/monero_c_daemon.cpp']
 TABLE = 'tests/c/unit/monero_c_arguments_table.h'
 SYMBOLS = 'tests/c/abi/monero_c.symbols'
 
@@ -65,6 +65,8 @@ KINDS = {
     'monero_utils_network_type*': 'K_OUT_ENUM',
     'monero_tx_priority*': 'K_OUT_ENUM',
     'monero_key_image_spent_status*': 'K_OUT_ENUM',
+    'monero_pq_keypair*': 'K_PTR',
+    'uint8_t*': 'K_PTR',
     'uint8_t[32]': 'K_OUT_BUF32',
     'uint8_t[8]': 'K_OUT_BUF8',
 }

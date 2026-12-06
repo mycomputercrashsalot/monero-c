@@ -58,6 +58,7 @@
 #include "common/monero_c_rpc_connection.h"
 #include "daemon/monero_c_daemon.h"
 #include "utils/monero_c_utils.h"
+#include "utils/monero_c_pq.h"
 #include "wallet/monero_c_wallet.h"
 
 #endif // MONERO_C_H

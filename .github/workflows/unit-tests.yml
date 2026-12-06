@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  UNIT_TESTS: utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads cpp
+  UNIT_TESTS: utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads pq pq_kat pq_fuzz pq_registry pq_cpp cpp
   MONERO_C_FUZZ_SEED: ${{ github.run_id }}
 
 jobs:

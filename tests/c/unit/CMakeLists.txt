@@ -36,6 +36,27 @@ target_link_libraries(monero_c_fuzz_unit_tests PRIVATE monero_c monero_c_test_co
 add_executable(monero_c_threads_unit_tests monero_c_threads_unit_tests.c)
 target_link_libraries(monero_c_threads_unit_tests PRIVATE monero_c monero_c_test_common)
 
+add_executable(monero_c_pq_unit_tests monero_c_pq_unit_tests.c)
+target_link_libraries(monero_c_pq_unit_tests PRIVATE monero_c monero_c_test_common)
+
+# links the static library, whose objects carry the PQClean symbols that the shared library keeps
+# internal: the known-answer vectors of the official suite run against the vendored implementation
+# the conformance suite of the C++ binding over the c ABI: the vectors of the program and the
+# heavy invariants -- the concurrency, the big payloads, the chain, and the matrix
+add_executable(monero_c_pq_cpp_unit_tests monero_c_pq_cpp_unit_tests.cpp monero_c_pq_cpp_binding.cpp)
+target_link_libraries(monero_c_pq_cpp_unit_tests PRIVATE monero_c monero_c_test_common)
+
+# the second and third registry entries: the authenticated envelope and the three-way combiner
+add_executable(monero_c_pq_registry_unit_tests monero_c_pq_registry_unit_tests.c)
+target_link_libraries(monero_c_pq_registry_unit_tests PRIVATE monero_c monero_c_test_common)
+
+add_executable(monero_c_pq_fuzz_unit_tests monero_c_pq_fuzz_unit_tests.c)
+target_link_libraries(monero_c_pq_fuzz_unit_tests PRIVATE monero_c monero_c_test_common)
+
+add_executable(monero_c_pq_kat_unit_tests monero_c_pq_kat_unit_tests.c)
+target_link_libraries(monero_c_pq_kat_unit_tests PRIVATE monero_c-static monero_c_test_common)
+target_include_directories(monero_c_pq_kat_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
 add_executable(monero_c_cpp_unit_tests monero_c_cpp_unit_tests.cpp)
 target_link_libraries(monero_c_cpp_unit_tests PRIVATE monero_c monero_c_test_common)
 target_include_directories(monero_c_cpp_unit_tests PRIVATE "${MONERO_PROJECT}/external/rapidjson/include")
@@ -52,4 +73,9 @@ add_test(NAME monero_c_abi_unit_tests COMMAND monero_c_abi_unit_tests)
 add_test(NAME monero_c_arguments_unit_tests COMMAND monero_c_arguments_unit_tests)
 add_test(NAME monero_c_fuzz_unit_tests COMMAND monero_c_fuzz_unit_tests)
 add_test(NAME monero_c_threads_unit_tests COMMAND monero_c_threads_unit_tests)
+add_test(NAME monero_c_pq_unit_tests COMMAND monero_c_pq_unit_tests)
+add_test(NAME monero_c_pq_registry_unit_tests COMMAND monero_c_pq_registry_unit_tests)
+add_test(NAME monero_c_pq_fuzz_unit_tests COMMAND monero_c_pq_fuzz_unit_tests)
+add_test(NAME monero_c_pq_cpp_unit_tests COMMAND monero_c_pq_cpp_unit_tests)
+add_test(NAME monero_c_pq_kat_unit_tests COMMAND monero_c_pq_kat_unit_tests)
 add_test(NAME monero_c_cpp_unit_tests COMMAND monero_c_cpp_unit_tests)

@@ -299,8 +299,42 @@ set(MONERO_C_SRC_FILES
     src/common/monero_c_common.cpp
     src/common/monero_c_rpc_connection.cpp
     src/utils/monero_c_utils.cpp
+    src/utils/monero_c_pq.cpp
     src/daemon/monero_c_daemon.cpp
     src/wallet/monero_c_wallet.cpp
+    # the vendored PQClean ML-KEM-768 of FIPS 203, pinned at the commit that the README of the
+    # vendored tree names, which the post-quantum half of the hybrid envelope uses; the openssl
+    # that monero-cpp already links carries the classical half and the derivation
+    src/utils/pqclean/ml-kem-768/cbd.c
+    src/utils/pqclean/ml-kem-768/indcpa.c
+    src/utils/pqclean/ml-kem-768/kem.c
+    src/utils/pqclean/ml-kem-768/ntt.c
+    src/utils/pqclean/ml-kem-768/poly.c
+    src/utils/pqclean/ml-kem-768/polyvec.c
+    src/utils/pqclean/ml-kem-768/reduce.c
+    src/utils/pqclean/ml-kem-768/symmetric-shake.c
+    src/utils/pqclean/ml-kem-768/verify.c
+    src/utils/pqclean/common/fips202.c
+    src/utils/pqclean/common/randombytes.c
+    # the vendored PQClean ML-DSA-65 and ML-KEM-1024 of the same pinned commit, which the
+    # second and third registry entries add: the hybrid signature and the three-way combiner
+    src/utils/pqclean/ml-dsa-65/ntt.c
+    src/utils/pqclean/ml-dsa-65/packing.c
+    src/utils/pqclean/ml-dsa-65/poly.c
+    src/utils/pqclean/ml-dsa-65/polyvec.c
+    src/utils/pqclean/ml-dsa-65/reduce.c
+    src/utils/pqclean/ml-dsa-65/rounding.c
+    src/utils/pqclean/ml-dsa-65/sign.c
+    src/utils/pqclean/ml-dsa-65/symmetric-shake.c
+    src/utils/pqclean/ml-kem-1024/cbd.c
+    src/utils/pqclean/ml-kem-1024/indcpa.c
+    src/utils/pqclean/ml-kem-1024/kem.c
+    src/utils/pqclean/ml-kem-1024/ntt.c
+    src/utils/pqclean/ml-kem-1024/poly.c
+    src/utils/pqclean/ml-kem-1024/polyvec.c
+    src/utils/pqclean/ml-kem-1024/reduce.c
+    src/utils/pqclean/ml-kem-1024/symmetric-shake.c
+    src/utils/pqclean/ml-kem-1024/verify.c
 )
 
 # compile once, build both shared and static from the objects (same as monero-cpp's own CMakeLists.txt)
@@ -314,6 +348,8 @@ target_include_directories(monero_c-obj
     PUBLIC
       ${CMAKE_CURRENT_SOURCE_DIR}/src
     PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/pqclean/ml-kem-768
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/pqclean/common
       "${MONERO_CPP}/src"
       "${MONERO_PROJECT}/contrib/epee/include"
       "${MONERO_PROJECT}/external"
