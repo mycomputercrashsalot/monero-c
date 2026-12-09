@@ -416,13 +416,131 @@ static void test_the_rust_envelope_opens(void) {
   free(x25519_private);
 }
 
+static void test_the_null_inputs_answer_errors_never_crashes(void);
+
 int main(void) {
   test_the_round_trip_returns_the_payload();
   test_the_empty_payload_and_the_large_payload_round_trip();
   test_no_wrong_recipient_tampering_or_different_aad_opens_the_envelope();
   test_the_fixture_that_kotlin_sealed_opens_here();
   test_the_rust_envelope_opens();
+  test_the_null_inputs_answer_errors_never_crashes();
 
   printf("%d/%d checks passed\n", g_checks - g_failures, g_checks);
   return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+
+// the null-input battery: every function of the pq surface, called with the null pointers
+// and the zero lengths a hostile or careless caller can pass, must answer MONERO_ERROR (or
+// the frees' own tolerance) and never crash -- the broad process audit found the coverage
+// held three functions; this battery holds them all
+static void test_the_null_inputs_answer_errors_never_crashes(void) {
+  monero_pq_keypair pair;
+  monero_pq_signing_keypair signing;
+  monero_pq_triple_keypair triple;
+
+  // the generators answer errors on the null holder
+  EXPECT_ERR(monero_pq_generate_keypair(NULL));
+  EXPECT_ERR(monero_pq_generate_signing_keypair(NULL));
+  EXPECT_ERR(monero_pq_generate_triple_keypair(NULL));
+
+  // the frees tolerate the null (the release contract: a caller may free what was never
+  // allocated, which must not crash and must not answer)
+  monero_pq_free_keypair(NULL);
+  monero_pq_free_signing_keypair(NULL);
+  monero_pq_free_triple_keypair(NULL);
+  monero_pq_free_bytes(NULL);
+
+  // the seal and the open answer errors on the null parts
+  EXPECT_OK(monero_pq_generate_keypair(&pair));
+  const uint8_t payload[4] = {1, 2, 3, 4};
+  uint8_t* envelope = NULL; size_t envelope_length = 0;
+  EXPECT_ERR(monero_pq_encrypt(NULL, 0, pair.mlkem768_public, pair.mlkem768_public_length,
+      payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt(pair.x25519_public, pair.x25519_public_length, NULL, 0,
+      payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt(pair.x25519_public, pair.x25519_public_length,
+      pair.mlkem768_public, pair.mlkem768_public_length, NULL, sizeof(payload), NULL, 0,
+      &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt(pair.x25519_public, pair.x25519_public_length,
+      pair.mlkem768_public, pair.mlkem768_public_length, payload, sizeof(payload), NULL, 0,
+      NULL, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt(pair.x25519_public, pair.x25519_public_length,
+      pair.mlkem768_public, pair.mlkem768_public_length, payload, sizeof(payload), NULL, 0,
+      &envelope, NULL));
+
+  uint8_t* opened = NULL; size_t opened_length = 0;
+  EXPECT_ERR(monero_pq_decrypt(NULL, 0, pair.mlkem768_private, pair.mlkem768_private_length,
+      payload, sizeof(payload), NULL, 0, &opened, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt(pair.x25519_private, pair.x25519_private_length, NULL, 0,
+      payload, sizeof(payload), NULL, 0, &opened, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt(pair.x25519_private, pair.x25519_private_length,
+      pair.mlkem768_private, pair.mlkem768_private_length, NULL, sizeof(payload), NULL, 0,
+      &opened, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt(pair.x25519_private, pair.x25519_private_length,
+      pair.mlkem768_private, pair.mlkem768_private_length, payload, sizeof(payload), NULL, 0,
+      NULL, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt(pair.x25519_private, pair.x25519_private_length,
+      pair.mlkem768_private, pair.mlkem768_private_length, payload, sizeof(payload), NULL, 0,
+      &opened, NULL));
+
+  // the triple seal and open, the same discipline
+  EXPECT_OK(monero_pq_generate_triple_keypair(&triple));
+  EXPECT_ERR(monero_pq_encrypt_triple(NULL, 0, triple.mlkem768_public,
+      triple.mlkem768_public_length, triple.mlkem1024_public, triple.mlkem1024_public_length,
+      payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt_triple(triple.x25519_public, triple.x25519_public_length,
+      NULL, 0, triple.mlkem1024_public, triple.mlkem1024_public_length,
+      payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt_triple(triple.x25519_public, triple.x25519_public_length,
+      triple.mlkem768_public, triple.mlkem768_public_length, NULL, 0,
+      payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt_triple(triple.x25519_public, triple.x25519_public_length,
+      triple.mlkem768_public, triple.mlkem768_public_length, triple.mlkem1024_public,
+      triple.mlkem1024_public_length, NULL, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt_triple(triple.x25519_public, triple.x25519_public_length,
+      triple.mlkem768_public, triple.mlkem768_public_length, triple.mlkem1024_public,
+      triple.mlkem1024_public_length, payload, sizeof(payload), NULL, 0, NULL, &envelope_length));
+  EXPECT_ERR(monero_pq_encrypt_triple(triple.x25519_public, triple.x25519_public_length,
+      triple.mlkem768_public, triple.mlkem768_public_length, triple.mlkem1024_public,
+      triple.mlkem1024_public_length, payload, sizeof(payload), NULL, 0, &envelope, NULL));
+  EXPECT_ERR(monero_pq_decrypt_triple(NULL, 0, triple.mlkem768_private,
+      triple.mlkem768_private_length, triple.mlkem1024_private, triple.mlkem1024_private_length,
+      payload, sizeof(payload), NULL, 0, &opened, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt_triple(triple.x25519_private, triple.x25519_private_length,
+      NULL, 0, triple.mlkem1024_private, triple.mlkem1024_private_length,
+      payload, sizeof(payload), NULL, 0, &opened, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt_triple(triple.x25519_private, triple.x25519_private_length,
+      triple.mlkem768_private, triple.mlkem768_private_length, NULL, 0,
+      payload, sizeof(payload), NULL, 0, &opened, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt_triple(triple.x25519_private, triple.x25519_private_length,
+      triple.mlkem768_private, triple.mlkem768_private_length, triple.mlkem1024_private,
+      triple.mlkem1024_private_length, NULL, sizeof(payload), NULL, 0, &opened, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt_triple(triple.x25519_private, triple.x25519_private_length,
+      triple.mlkem768_private, triple.mlkem768_private_length, triple.mlkem1024_private,
+      triple.mlkem1024_private_length, payload, sizeof(payload), NULL, 0, NULL, &opened_length));
+  EXPECT_ERR(monero_pq_decrypt_triple(triple.x25519_private, triple.x25519_private_length,
+      triple.mlkem768_private, triple.mlkem768_private_length, triple.mlkem1024_private,
+      triple.mlkem1024_private_length, payload, sizeof(payload), NULL, 0, &opened, NULL));
+
+  // the authenticated seal and open, the same discipline
+  EXPECT_OK(monero_pq_generate_signing_keypair(&signing));
+  EXPECT_ERR(monero_pq_seal_authenticated(NULL, 0,
+      pair.mlkem768_public, pair.mlkem768_public_length,
+      signing.ed25519_public, signing.ed25519_public_length, signing.mldsa65_public,
+      signing.mldsa65_public_length, signing.ed25519_private, signing.ed25519_private_length,
+      signing.mldsa65_private, signing.mldsa65_private_length, payload, sizeof(payload),
+      NULL, 0, &envelope, &envelope_length));
+  EXPECT_ERR(monero_pq_open_authenticated(NULL, 0, pair.mlkem768_private,
+      pair.mlkem768_private_length, signing.ed25519_public, signing.ed25519_public_length,
+      signing.mldsa65_public, signing.mldsa65_public_length, payload, sizeof(payload), NULL, 0,
+      &opened, &opened_length));
+  EXPECT_ERR(monero_pq_open_authenticated(pair.x25519_private, pair.x25519_private_length,
+      NULL, 0, signing.ed25519_public, signing.ed25519_public_length, signing.mldsa65_public,
+      signing.mldsa65_public_length, payload, sizeof(payload), NULL, 0, &opened, &opened_length));
+
+  monero_pq_free_keypair(&pair);
+  monero_pq_free_signing_keypair(&signing);
+  monero_pq_free_triple_keypair(&triple);
 }

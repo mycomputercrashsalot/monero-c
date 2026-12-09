@@ -61,12 +61,45 @@ static std::vector<uint8_t> hex_to_bytes(const std::string& hex) {
   return out;
 }
 
-// the vectors directory of the conformance program, which the first argument names
-static const char* VECTORS_DIR = "../../pq-conformance/vectors";
+// the vectors directory of the conformance program: the first argument names it when the
+// caller holds one, and the fallbacks walk from the executable's own directory so the suite
+// answers from any working directory the ctest or a reviewer runs it from
+static std::string g_vectors_dir;
+
+static std::string vectors_dir(int argc, char** argv) {
+  if (argc > 1) return argv[1];
+#ifdef MONERO_PQ_VECTORS_DIR
+  // the path the build baked: the corpus beside the source tree, absolute, immune to the
+  // working directory ctest or a reviewer chooses
+  {
+    std::ifstream probe(std::string(MONERO_PQ_VECTORS_DIR) + "/hybrid-envelope-fixture.json");
+    if (probe.good()) return MONERO_PQ_VECTORS_DIR;
+  }
+#endif
+  // from the build directory: build/tests/c/unit -> ../../../../pq-conformance/vectors
+  const char* candidates[] = {
+    "../../../../pq-conformance/vectors",
+    "../../pq-conformance/vectors",
+    "../../../pq-conformance/vectors",
+    "pq-conformance/vectors",
+    "../pq-conformance/vectors",
+  };
+  for (const char* candidate : candidates) {
+    std::ifstream probe(std::string(candidate) + "/hybrid-envelope-fixture.json");
+    if (probe.good()) return candidate;
+  }
+  return candidates[0];
+}
 
 static std::string read_file(const std::string& name) {
-  std::ifstream file(std::string(VECTORS_DIR) + "/" + name);
-  check(file.good(), "the vector file " + name + " opens");
+  std::ifstream file(g_vectors_dir + "/" + name);
+  if (!file.good()) {
+    // the clear failure, not the crash: the vectors directory must be named when the
+    // executable's neighborhood does not hold it
+    fprintf(stderr, "FAIL the vector file %s opens under %s -- pass the vectors directory as the first argument\n",
+        name.c_str(), g_vectors_dir.c_str());
+    exit(EXIT_FAILURE);
+  }
   std::stringstream buffer;
   buffer << file.rdbuf();
   return buffer.str();
@@ -245,8 +278,9 @@ static void test_the_matrix_of_key_pairs() {
 }
 
 int main(int argc, char** argv) {
-  // the vectors directory, which the first argument names when the default does not hold
-  if (argc > 1) VECTORS_DIR = argv[1];
+  // the vectors directory: the first argument names it, the resolver probes the executable's
+  // own neighborhood when it does not, so the suite answers from any working directory
+  g_vectors_dir = vectors_dir(argc, argv);
 
   test_the_fixtures_of_the_implementations_open();
   test_the_seal_of_the_binding_round_trips();

@@ -45,10 +45,21 @@ target_link_libraries(monero_c_pq_unit_tests PRIVATE monero_c monero_c_test_comm
 # heavy invariants -- the concurrency, the big payloads, the chain, and the matrix
 add_executable(monero_c_pq_cpp_unit_tests monero_c_pq_cpp_unit_tests.cpp monero_c_pq_cpp_binding.cpp)
 target_link_libraries(monero_c_pq_cpp_unit_tests PRIVATE monero_c monero_c_test_common)
+# the vectors' absolute path baked at build time: the conformance corpus sits beside this
+# worktree (../pq-conformance/vectors from the source root), and the binary answers from any
+# working directory the ctest or a reviewer runs it from -- the cwd-relative candidates were
+# the fiction the process red team found, because ctest runs from the build's test directory
+target_compile_definitions(monero_c_pq_cpp_unit_tests PRIVATE
+    MONERO_PQ_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../../../pq-conformance/vectors")
 
 # the second and third registry entries: the authenticated envelope and the three-way combiner
 add_executable(monero_c_pq_registry_unit_tests monero_c_pq_registry_unit_tests.c)
 target_link_libraries(monero_c_pq_registry_unit_tests PRIVATE monero_c monero_c_test_common)
+
+# the constant-time battery of the depth wave: the dudect-style Welch t-test
+add_executable(monero_c_pq_dudect_unit_tests monero_c_pq_dudect_unit_tests.c)
+target_link_libraries(monero_c_pq_dudect_unit_tests PRIVATE monero_c-static monero_c_test_common m)
+target_include_directories(monero_c_pq_dudect_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 add_executable(monero_c_pq_fuzz_unit_tests monero_c_pq_fuzz_unit_tests.c)
 target_link_libraries(monero_c_pq_fuzz_unit_tests PRIVATE monero_c monero_c_test_common)
@@ -75,6 +86,7 @@ add_test(NAME monero_c_fuzz_unit_tests COMMAND monero_c_fuzz_unit_tests)
 add_test(NAME monero_c_threads_unit_tests COMMAND monero_c_threads_unit_tests)
 add_test(NAME monero_c_pq_unit_tests COMMAND monero_c_pq_unit_tests)
 add_test(NAME monero_c_pq_registry_unit_tests COMMAND monero_c_pq_registry_unit_tests)
+add_test(NAME monero_c_pq_dudect_unit_tests COMMAND monero_c_pq_dudect_unit_tests)
 add_test(NAME monero_c_pq_fuzz_unit_tests COMMAND monero_c_pq_fuzz_unit_tests)
 add_test(NAME monero_c_pq_cpp_unit_tests COMMAND monero_c_pq_cpp_unit_tests)
 add_test(NAME monero_c_pq_kat_unit_tests COMMAND monero_c_pq_kat_unit_tests)
