@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 project(monero_c LANGUAGES CXX C)
 
+# liboqs: the fifth implementation family's library (the approved plan's move one)
+find_library(OQS_LIBRARY oqs HINTS /opt/homebrew/lib)
+find_path(OQS_INCLUDE_DIR oqs/kem.h HINTS /opt/homebrew/include)
+
 if (NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()

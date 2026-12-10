@@ -68,6 +68,13 @@ add_executable(monero_c_pq_kat_unit_tests monero_c_pq_kat_unit_tests.c)
 target_link_libraries(monero_c_pq_kat_unit_tests PRIVATE monero_c-static monero_c_test_common)
 target_include_directories(monero_c_pq_kat_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+# the liboqs differential of the fifth implementation family: a code lineage that shares
+# nothing with bouncy castle, pqclean, or the jdk, agreeing on the keys, the ciphertexts,
+# and the secrets -- the approved plan's move one
+add_executable(monero_c_pq_oqs_unit_tests monero_c_pq_oqs_unit_tests.c)
+target_link_libraries(monero_c_pq_oqs_unit_tests PRIVATE monero_c-static monero_c_test_common ${OQS_LIBRARY})
+target_include_directories(monero_c_pq_oqs_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src ${OQS_INCLUDE_DIR})
+
 add_executable(monero_c_cpp_unit_tests monero_c_cpp_unit_tests.cpp)
 target_link_libraries(monero_c_cpp_unit_tests PRIVATE monero_c monero_c_test_common)
 target_include_directories(monero_c_cpp_unit_tests PRIVATE "${MONERO_PROJECT}/external/rapidjson/include")
@@ -90,4 +97,5 @@ add_test(NAME monero_c_pq_dudect_unit_tests COMMAND monero_c_pq_dudect_unit_test
 add_test(NAME monero_c_pq_fuzz_unit_tests COMMAND monero_c_pq_fuzz_unit_tests)
 add_test(NAME monero_c_pq_cpp_unit_tests COMMAND monero_c_pq_cpp_unit_tests)
 add_test(NAME monero_c_pq_kat_unit_tests COMMAND monero_c_pq_kat_unit_tests)
+add_test(NAME monero_c_pq_oqs_unit_tests COMMAND monero_c_pq_oqs_unit_tests)
 add_test(NAME monero_c_cpp_unit_tests COMMAND monero_c_cpp_unit_tests)
