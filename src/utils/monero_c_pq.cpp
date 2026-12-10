@@ -39,6 +39,10 @@ extern "C" {
 #include "pqclean/ml-dsa-65/sign.h"
 #include "pqclean/ml-kem-1024/kem.h"
 #include "pqclean/ml-kem-768/kem.h"
+
+// the hqc leg of the four-way combiner: the vendored liboqs static (0.16.0, the round-4
+// shapes -- the thirty-two-byte shared secret, the HQC-1 algorithm name)
+#include <oqs/kem.h>
 }
 
 namespace {
@@ -528,6 +532,13 @@ const size_t X25519_PUBLIC_LENGTH = 44;
 const uint8_t AUTHENTICATED_VERSION = 0x02;
 const uint8_t TRIPLE_VERSION = 0x03;
 
+const uint8_t QUAD_VERSION = 0x06;
+const size_t HQC_PUBLIC_LENGTH = 2241;
+const size_t HQC_PRIVATE_LENGTH = 2321;
+const size_t HQC_CIPHERTEXT_LENGTH = 4433;
+const size_t HQC_SECRET_LENGTH = 32;
+const char QUAD_DERIVATION_SALT[] = "MoneroPq-Quad-Envelope-v1";
+
 // wraps the raw Ed25519 public key in the SPKI form the format carries
 std::vector<uint8_t> wrap_ed25519_spki(const uint8_t* raw, size_t length) {
   std::vector<uint8_t> out(sizeof(ED25519_SPKI_PREFIX) + length);
@@ -658,6 +669,40 @@ std::vector<uint8_t> derive_triple_session_key(const uint8_t* pq_secret_768, siz
   if (EVP_PKEY_CTX_set_hkdf_md(ctx.get(), EVP_sha256()) <= 0) throw std::runtime_error("the derivation rejected its digest");
   if (EVP_PKEY_CTX_set1_hkdf_salt(ctx.get(), reinterpret_cast<const unsigned char*>(DERIVATION_SALT),
                                    static_cast<int>(strlen(DERIVATION_SALT))) <= 0)
+    throw std::runtime_error("the derivation rejected its salt");
+  if (EVP_PKEY_CTX_set1_hkdf_key(ctx.get(), const_cast<uint8_t*>(all.data()), static_cast<int>(all.size())) <= 0)
+    throw std::runtime_error("the derivation rejected its secrets");
+  if (aad_length > 0 && EVP_PKEY_CTX_add1_hkdf_info(ctx.get(), aad, static_cast<int>(aad_length)) <= 0)
+    throw std::runtime_error("the derivation rejected its info");
+
+  std::vector<uint8_t> session_key(SESSION_KEY_LENGTH);
+  size_t length = SESSION_KEY_LENGTH;
+  if (EVP_PKEY_derive(ctx.get(), session_key.data(), &length) <= 0) throw std::runtime_error("the derivation failed");
+  return session_key;
+}
+
+// the four-way derivation: the 768, the 1024, the hqc, the classical, in the order the
+// format names, under this entry's own salt domain -- the per-shape discipline
+std::vector<uint8_t> derive_quad_session_key(const uint8_t* pq_secret_768, size_t length_768,
+                                             const uint8_t* pq_secret_1024, size_t length_1024,
+                                             const uint8_t* hqc_secret, size_t hqc_length,
+                                             const uint8_t* classical_secret, size_t classical_length,
+                                             const uint8_t* aad, size_t aad_length) {
+  wiped_buffer all{[&] {
+    std::vector<uint8_t> concatenation(length_768 + length_1024 + hqc_length + classical_length);
+    memcpy(concatenation.data(), pq_secret_768, length_768);
+    memcpy(concatenation.data() + length_768, pq_secret_1024, length_1024);
+    memcpy(concatenation.data() + length_768 + length_1024, hqc_secret, hqc_length);
+    memcpy(concatenation.data() + length_768 + length_1024 + hqc_length, classical_secret, classical_length);
+    return concatenation;
+  }()};
+
+  evp_pkey_ctx ctx(EVP_PKEY_CTX_new_id(EVP_PKEY_HKDF, nullptr));
+  if (ctx == nullptr) throw std::runtime_error("the derivation did not open");
+  if (EVP_PKEY_derive_init(ctx.get()) <= 0) throw std::runtime_error("the derivation did not start");
+  if (EVP_PKEY_CTX_set_hkdf_md(ctx.get(), EVP_sha256()) <= 0) throw std::runtime_error("the derivation rejected its digest");
+  if (EVP_PKEY_CTX_set1_hkdf_salt(ctx.get(), reinterpret_cast<const unsigned char*>(QUAD_DERIVATION_SALT),
+                                   static_cast<int>(sizeof(QUAD_DERIVATION_SALT) - 1)) <= 0)
     throw std::runtime_error("the derivation rejected its salt");
   if (EVP_PKEY_CTX_set1_hkdf_key(ctx.get(), const_cast<uint8_t*>(all.data()), static_cast<int>(all.size())) <= 0)
     throw std::runtime_error("the derivation rejected its secrets");
@@ -1109,6 +1154,213 @@ MONERO_EXPORT monero_result monero_pq_decrypt_triple(
   });
 }
 
+MONERO_EXPORT monero_result monero_pq_encrypt_quad(
+    const uint8_t* x25519_public, size_t x25519_public_length,
+    const uint8_t* mlkem768_public, size_t mlkem768_public_length,
+    const uint8_t* mlkem1024_public, size_t mlkem1024_public_length,
+    const uint8_t* hqc_public, size_t hqc_public_length,
+    const uint8_t* plaintext, size_t plaintext_length,
+    const uint8_t* aad, size_t aad_length,
+    uint8_t** envelope_out, size_t* envelope_length_out) {
+  monero_c::reset_out(envelope_out);
+  monero_c::reset_out(envelope_length_out);
+  if (!monero_c::require(x25519_public, "x25519_public")) return MONERO_ERROR;
+  if (!monero_c::require(mlkem768_public, "mlkem768_public")) return MONERO_ERROR;
+  if (!monero_c::require(mlkem1024_public, "mlkem1024_public")) return MONERO_ERROR;
+  if (!monero_c::require(hqc_public, "hqc_public")) return MONERO_ERROR;
+  if (!monero_c::require(plaintext, "plaintext") && plaintext_length > 0) return MONERO_ERROR;
+  if (!aad_is_well_formed(aad, aad_length)) {
+    monero_c::set_null_error("aad");
+    return MONERO_ERROR;
+  }
+  if (!length_fits_the_int(aad_length) || !length_fits_the_int(plaintext_length)) {
+    monero_c::set_last_error("the lengths of the seal do not fit the two gibibytes the interfaces address");
+    return MONERO_ERROR;
+  }
+  if (!monero_c::require(envelope_out, "envelope_out")) return MONERO_ERROR;
+  if (!monero_c::require(envelope_length_out, "envelope_length_out")) return MONERO_ERROR;
+  return monero_c::guard([&] {
+    if (mlkem768_public_length != MLKEM768_PUBLIC_LENGTH)
+      throw std::invalid_argument("the ML-KEM-768 public key is not the 1184 bytes the spec names");
+    if (mlkem1024_public_length != MLKEM1024_PUBLIC_LENGTH)
+      throw std::invalid_argument("the ML-KEM-1024 public key is not the 1568 bytes the spec names");
+    if (hqc_public_length != HQC_PUBLIC_LENGTH)
+      throw std::invalid_argument("the HQC-128 public key is not the 2241 bytes the round-4 shapes name");
+
+    // the two lattice halves
+    std::vector<uint8_t> ciphertext768(MLKEM768_CIPHERTEXT_LENGTH);
+    wiped_buffer pq_secret_768{std::vector<uint8_t>(MLKEM768_SECRET_LENGTH)};
+    if (PQCLEAN_MLKEM768_CLEAN_crypto_kem_enc(ciphertext768.data(), const_cast<uint8_t*>(pq_secret_768.data()), mlkem768_public) != 0)
+      fail_uniform();
+    std::vector<uint8_t> ciphertext1024(MLKEM1024_CIPHERTEXT_LENGTH);
+    wiped_buffer pq_secret_1024{std::vector<uint8_t>(32)};
+    if (PQCLEAN_MLKEM1024_CLEAN_crypto_kem_enc(ciphertext1024.data(), const_cast<uint8_t*>(pq_secret_1024.data()), mlkem1024_public) != 0)
+      fail_uniform();
+
+    // the code-based half: the vendored liboqs (the round-4 shapes, the HQC-1 name)
+    OQS_KEM* hqc = OQS_KEM_new("HQC-1");
+    if (hqc == nullptr) fail_uniform();
+    std::vector<uint8_t> hqc_ciphertext(HQC_CIPHERTEXT_LENGTH);
+    wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
+    if (OQS_KEM_encaps(hqc, hqc_ciphertext.data(), const_cast<uint8_t*>(hqc_secret.data()), hqc_public) != OQS_SUCCESS) {
+      OQS_KEM_free(hqc);
+      fail_uniform();
+    }
+    OQS_KEM_free(hqc);
+
+    // the classical half
+    evp_pkey ephemeral = generate_x25519();
+    evp_pkey recipient_public = read_x25519_public(x25519_public, x25519_public_length);
+    wiped_buffer classical_secret{x25519_agree(ephemeral.get(), recipient_public.get())};
+    uint8_t* ephemeral_encoded = nullptr;
+    int ephemeral_length = i2d_PUBKEY(ephemeral.get(), &ephemeral_encoded);
+    if (ephemeral_length <= 0) fail_uniform();
+    x509_bytes ephemeral_bytes(ephemeral_encoded);
+
+    wiped_buffer session_key{derive_quad_session_key(pq_secret_768.data(), pq_secret_768.size(),
+                                                     pq_secret_1024.data(), pq_secret_1024.size(),
+                                                     hqc_secret.data(), hqc_secret.size(),
+                                                     classical_secret.data(), classical_secret.size(),
+                                                     aad, aad_length)};
+
+    uint8_t nonce[NONCE_LENGTH];
+    if (RAND_bytes(nonce, static_cast<int>(NONCE_LENGTH)) != 1) throw std::runtime_error("the nonce did not generate");
+    evp_cipher_ctx ctx(EVP_CIPHER_CTX_new());
+    if (ctx == nullptr) fail_uniform();
+    if (EVP_EncryptInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr, nullptr, nullptr) <= 0) fail_uniform();
+    if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_IVLEN, NONCE_LENGTH, nullptr) <= 0) fail_uniform();
+    if (EVP_EncryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce) <= 0) fail_uniform();
+    int aad_out_length = 0;
+    if (aad_length > 0 && EVP_EncryptUpdate(ctx.get(), nullptr, &aad_out_length, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
+    int ephemeral_out_length = 0;
+    if (EVP_EncryptUpdate(ctx.get(), nullptr, &ephemeral_out_length, ephemeral_bytes.get(), static_cast<int>(ephemeral_length)) <= 0) fail_uniform();
+    int ct768_out_length = 0;
+    if (EVP_EncryptUpdate(ctx.get(), nullptr, &ct768_out_length, ciphertext768.data(), static_cast<int>(ciphertext768.size())) <= 0) fail_uniform();
+    int ct1024_out_length = 0;
+    if (EVP_EncryptUpdate(ctx.get(), nullptr, &ct1024_out_length, ciphertext1024.data(), static_cast<int>(ciphertext1024.size())) <= 0) fail_uniform();
+    int hqc_out_length = 0;
+    if (EVP_EncryptUpdate(ctx.get(), nullptr, &hqc_out_length, hqc_ciphertext.data(), static_cast<int>(hqc_ciphertext.size())) <= 0) fail_uniform();
+    std::vector<uint8_t> sealed(plaintext_length + GCM_TAG_LENGTH);
+    int sealed_length = 0;
+    if (plaintext_length > 0 && EVP_EncryptUpdate(ctx.get(), sealed.data(), &sealed_length, plaintext, static_cast<int>(plaintext_length)) <= 0) fail_uniform();
+    int encrypt_final_length = 0;
+    if (EVP_EncryptFinal_ex(ctx.get(), sealed.data() + sealed_length, &encrypt_final_length) <= 0) fail_uniform();
+    sealed_length += encrypt_final_length;
+    uint8_t tag[GCM_TAG_LENGTH];
+    if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_GET_TAG, GCM_TAG_LENGTH, tag) <= 0) fail_uniform();
+    memcpy(sealed.data() + sealed_length, tag, GCM_TAG_LENGTH);
+    sealed.resize(sealed_length + GCM_TAG_LENGTH);
+
+    std::vector<uint8_t> envelope;
+    envelope.push_back(QUAD_VERSION);
+    append_field(envelope, ephemeral_bytes.get(), static_cast<size_t>(ephemeral_length));
+    append_field(envelope, ciphertext768.data(), ciphertext768.size());
+    append_field(envelope, ciphertext1024.data(), ciphertext1024.size());
+    append_field(envelope, hqc_ciphertext.data(), hqc_ciphertext.size());
+    append_field(envelope, nonce, NONCE_LENGTH);
+    append_field(envelope, sealed.data(), sealed.size());
+    *envelope_out = dup_bytes(envelope.data(), envelope.size());
+    *envelope_length_out = envelope.size();
+  });
+}
+
+MONERO_EXPORT monero_result monero_pq_decrypt_quad(
+    const uint8_t* x25519_private, size_t x25519_private_length,
+    const uint8_t* mlkem768_private, size_t mlkem768_private_length,
+    const uint8_t* mlkem1024_private, size_t mlkem1024_private_length,
+    const uint8_t* hqc_private, size_t hqc_private_length,
+    const uint8_t* envelope, size_t envelope_length,
+    const uint8_t* aad, size_t aad_length,
+    uint8_t** plaintext_out, size_t* plaintext_length_out) {
+  monero_c::reset_out(plaintext_out);
+  monero_c::reset_out(plaintext_length_out);
+  if (!monero_c::require(x25519_private, "x25519_private")) return MONERO_ERROR;
+  if (!monero_c::require(mlkem768_private, "mlkem768_private")) return MONERO_ERROR;
+  if (!monero_c::require(mlkem1024_private, "mlkem1024_private")) return MONERO_ERROR;
+  if (!monero_c::require(hqc_private, "hqc_private")) return MONERO_ERROR;
+  if (!monero_c::require(envelope, "envelope")) return MONERO_ERROR;
+  if (!aad_is_well_formed(aad, aad_length)) {
+    monero_c::set_null_error("aad");
+    return MONERO_ERROR;
+  }
+  if (!length_fits_the_int(aad_length) || !length_fits_the_int(envelope_length)) {
+    monero_c::set_last_error("the lengths of the open do not fit the two gibibytes the interfaces address");
+    return MONERO_ERROR;
+  }
+  if (!monero_c::require(plaintext_out, "plaintext_out")) return MONERO_ERROR;
+  if (!monero_c::require(plaintext_length_out, "plaintext_length_out")) return MONERO_ERROR;
+  return monero_c::guard([&] {
+    if (envelope_length < 1 || envelope[0] != QUAD_VERSION) fail_uniform();
+    const uint8_t* cursor = envelope + 1;
+    const uint8_t* end = envelope + envelope_length;
+    std::vector<uint8_t> ephemeral_public_bytes = parse_field(cursor, end);
+    std::vector<uint8_t> ciphertext768 = parse_field(cursor, end);
+    std::vector<uint8_t> ciphertext1024 = parse_field(cursor, end);
+    std::vector<uint8_t> hqc_ciphertext = parse_field(cursor, end);
+    std::vector<uint8_t> nonce = parse_field(cursor, end);
+    std::vector<uint8_t> sealed = parse_field(cursor, end);
+    if (cursor != end) fail_uniform();
+    if (ephemeral_public_bytes.size() != X25519_PUBLIC_LENGTH) fail_uniform();
+    if (ciphertext768.size() != MLKEM768_CIPHERTEXT_LENGTH) fail_uniform();
+    if (ciphertext1024.size() != MLKEM1024_CIPHERTEXT_LENGTH) fail_uniform();
+    if (hqc_ciphertext.size() != HQC_CIPHERTEXT_LENGTH) fail_uniform();
+    if (nonce.size() != NONCE_LENGTH) fail_uniform();
+
+    wiped_buffer pq_secret_768{std::vector<uint8_t>(MLKEM768_SECRET_LENGTH)};
+    if (PQCLEAN_MLKEM768_CLEAN_crypto_kem_dec(const_cast<uint8_t*>(pq_secret_768.data()), ciphertext768.data(), mlkem768_private) != 0)
+      fail_uniform();
+    wiped_buffer pq_secret_1024{std::vector<uint8_t>(32)};
+    if (PQCLEAN_MLKEM1024_CLEAN_crypto_kem_dec(const_cast<uint8_t*>(pq_secret_1024.data()), ciphertext1024.data(), mlkem1024_private) != 0)
+      fail_uniform();
+
+    OQS_KEM* hqc = OQS_KEM_new("HQC-1");
+    if (hqc == nullptr) fail_uniform();
+    wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
+    const OQS_STATUS hqc_status = OQS_KEM_decaps(hqc, const_cast<uint8_t*>(hqc_secret.data()), hqc_ciphertext.data(), hqc_private);
+    OQS_KEM_free(hqc);
+    if (hqc_status != OQS_SUCCESS) fail_uniform();
+
+    evp_pkey recipient_private = read_x25519_private(x25519_private, x25519_private_length);
+    evp_pkey ephemeral_public = read_x25519_public(ephemeral_public_bytes.data(), ephemeral_public_bytes.size());
+    wiped_buffer classical_secret{x25519_agree(recipient_private.get(), ephemeral_public.get())};
+
+    wiped_buffer session_key{derive_quad_session_key(pq_secret_768.data(), pq_secret_768.size(),
+                                                     pq_secret_1024.data(), pq_secret_1024.size(),
+                                                     hqc_secret.data(), hqc_secret.size(),
+                                                     classical_secret.data(), classical_secret.size(),
+                                                     aad, aad_length)};
+
+    // the open: AES-256-GCM, the associated data covering all the envelope's public parts
+    evp_cipher_ctx ctx(EVP_CIPHER_CTX_new());
+    if (ctx == nullptr) fail_uniform();
+    if (EVP_DecryptInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr, nullptr, nullptr) <= 0) fail_uniform();
+    if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_IVLEN, NONCE_LENGTH, nullptr) <= 0) fail_uniform();
+    if (EVP_DecryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce.data()) <= 0) fail_uniform();
+    int aad_out_length = 0;
+    if (aad_length > 0 && EVP_DecryptUpdate(ctx.get(), nullptr, &aad_out_length, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
+    int ephemeral_out_length = 0;
+    if (EVP_DecryptUpdate(ctx.get(), nullptr, &ephemeral_out_length, ephemeral_public_bytes.data(), static_cast<int>(ephemeral_public_bytes.size())) <= 0) fail_uniform();
+    int ct768_out_length = 0;
+    if (EVP_DecryptUpdate(ctx.get(), nullptr, &ct768_out_length, ciphertext768.data(), static_cast<int>(ciphertext768.size())) <= 0) fail_uniform();
+    int ct1024_out_length = 0;
+    if (EVP_DecryptUpdate(ctx.get(), nullptr, &ct1024_out_length, ciphertext1024.data(), static_cast<int>(ciphertext1024.size())) <= 0) fail_uniform();
+    int hqc_out_length = 0;
+    if (EVP_DecryptUpdate(ctx.get(), nullptr, &hqc_out_length, hqc_ciphertext.data(), static_cast<int>(hqc_ciphertext.size())) <= 0) fail_uniform();
+    std::vector<uint8_t> plaintext(sealed.size());
+    int plaintext_length = 0;
+    if (!sealed.empty() && EVP_DecryptUpdate(ctx.get(), plaintext.data(), &plaintext_length, sealed.data(), static_cast<int>(sealed.size() - GCM_TAG_LENGTH)) <= 0) fail_uniform();
+    uint8_t tag[GCM_TAG_LENGTH];
+    memcpy(tag, sealed.data() + sealed.size() - GCM_TAG_LENGTH, GCM_TAG_LENGTH);
+    if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_TAG, GCM_TAG_LENGTH, tag) <= 0) fail_uniform();
+    int decrypt_final_length = 0;
+    if (EVP_DecryptFinal_ex(ctx.get(), plaintext.data() + plaintext_length, &decrypt_final_length) <= 0) fail_uniform();
+    plaintext_length += decrypt_final_length;
+    plaintext.resize(plaintext_length);
+    *plaintext_out = dup_bytes(plaintext.data(), plaintext.size());
+    *plaintext_length_out = plaintext.size();
+  });
+}
+
 MONERO_EXPORT void monero_pq_free_triple_keypair(monero_pq_triple_keypair* keypair) {
   if (keypair == nullptr) return;
   if (keypair->x25519_private != nullptr) wipe(keypair->x25519_private, keypair->x25519_private_length);
@@ -1120,6 +1372,73 @@ MONERO_EXPORT void monero_pq_free_triple_keypair(monero_pq_triple_keypair* keypa
   free(keypair->mlkem768_private);
   free(keypair->mlkem1024_public);
   free(keypair->mlkem1024_private);
+  memset(keypair, 0, sizeof(*keypair));
+}
+
+MONERO_EXPORT monero_result monero_pq_generate_quad_keypair(monero_pq_quad_keypair* keypair_out) {
+  if (keypair_out == nullptr) {
+    monero_c::set_null_error("keypair_out");
+    return MONERO_ERROR;
+  }
+  memset(keypair_out, 0, sizeof(*keypair_out));
+  return monero_c::guard([&] {
+    // the three shared halves: the triple's generator holds the x25519 and both lattices
+    monero_pq_triple_keypair lattice{};
+    if (monero_pq_generate_triple_keypair(&lattice) != MONERO_OK) throw std::runtime_error("the triple keygen failed");
+
+    // the code-based half: the vendored liboqs's round-4 shapes
+    OQS_KEM* hqc = OQS_KEM_new("HQC-1");
+    if (hqc == nullptr) throw std::runtime_error("the hqc kem did not open");
+    std::vector<uint8_t> hqc_public(hqc->length_public_key);
+    wiped_buffer hqc_private{std::vector<uint8_t>(hqc->length_secret_key)};
+    if (OQS_KEM_keypair(hqc, hqc_public.data(), const_cast<uint8_t*>(hqc_private.data())) != OQS_SUCCESS) {
+      OQS_KEM_free(hqc);
+      throw std::runtime_error("the hqc keygen failed");
+    }
+    OQS_KEM_free(hqc);
+
+    monero_pq_quad_keypair built{};
+    try {
+      built.x25519_public = lattice.x25519_public;
+      built.x25519_public_length = lattice.x25519_public_length;
+      built.x25519_private = lattice.x25519_private;
+      built.x25519_private_length = lattice.x25519_private_length;
+      built.mlkem768_public = lattice.mlkem768_public;
+      built.mlkem768_public_length = lattice.mlkem768_public_length;
+      built.mlkem768_private = lattice.mlkem768_private;
+      built.mlkem768_private_length = lattice.mlkem768_private_length;
+      built.mlkem1024_public = lattice.mlkem1024_public;
+      built.mlkem1024_public_length = lattice.mlkem1024_public_length;
+      built.mlkem1024_private = lattice.mlkem1024_private;
+      built.mlkem1024_private_length = lattice.mlkem1024_private_length;
+      built.hqc_public = dup_bytes(hqc_public.data(), hqc_public.size());
+      built.hqc_public_length = hqc_public.size();
+      built.hqc_private = dup_bytes(hqc_private.data(), hqc_private.size());
+      built.hqc_private_length = hqc_private.size();
+      memset(&lattice, 0, sizeof(lattice));  // the ownership moved; the originals are not freed twice
+      *keypair_out = built;
+    } catch (...) {
+      monero_pq_free_quad_keypair(&built);
+      monero_pq_free_triple_keypair(&lattice);
+      throw;
+    }
+  });
+}
+
+MONERO_EXPORT void monero_pq_free_quad_keypair(monero_pq_quad_keypair* keypair) {
+  if (keypair == nullptr) return;
+  if (keypair->x25519_private != nullptr) wipe(keypair->x25519_private, keypair->x25519_private_length);
+  if (keypair->mlkem768_private != nullptr) wipe(keypair->mlkem768_private, keypair->mlkem768_private_length);
+  if (keypair->mlkem1024_private != nullptr) wipe(keypair->mlkem1024_private, keypair->mlkem1024_private_length);
+  if (keypair->hqc_private != nullptr) wipe(keypair->hqc_private, keypair->hqc_private_length);
+  free(keypair->x25519_public);
+  free(keypair->x25519_private);
+  free(keypair->mlkem768_public);
+  free(keypair->mlkem768_private);
+  free(keypair->mlkem1024_public);
+  free(keypair->mlkem1024_private);
+  free(keypair->hqc_public);
+  free(keypair->hqc_private);
   memset(keypair, 0, sizeof(*keypair));
 }
 

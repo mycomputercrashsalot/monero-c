@@ -487,6 +487,28 @@ static void test_the_null_inputs_answer_errors_never_crashes(void) {
 
   // the triple seal and open, the same discipline
   EXPECT_OK(monero_pq_generate_triple_keypair(&triple));
+  // the quad's own null positions: every pointer argument in its turn
+  {
+    static uint8_t hqc_public[2241];
+    EXPECT_ERR(monero_pq_encrypt_quad(NULL, 0, triple.mlkem768_public, triple.mlkem768_public_length,
+        triple.mlkem1024_public, triple.mlkem1024_public_length, hqc_public, sizeof(hqc_public),
+        payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+    EXPECT_ERR(monero_pq_encrypt_quad(triple.x25519_public, triple.x25519_public_length, NULL, 0,
+        triple.mlkem1024_public, triple.mlkem1024_public_length, hqc_public, sizeof(hqc_public),
+        payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+    EXPECT_ERR(monero_pq_encrypt_quad(triple.x25519_public, triple.x25519_public_length,
+        triple.mlkem768_public, triple.mlkem768_public_length, NULL, 0, hqc_public, sizeof(hqc_public),
+        payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+    EXPECT_ERR(monero_pq_encrypt_quad(triple.x25519_public, triple.x25519_public_length,
+        triple.mlkem768_public, triple.mlkem768_public_length, triple.mlkem1024_public,
+        triple.mlkem1024_public_length, NULL, 0,
+        payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));
+    EXPECT_ERR(monero_pq_encrypt_quad(triple.x25519_public, triple.x25519_public_length,
+        triple.mlkem768_public, triple.mlkem768_public_length, triple.mlkem1024_public,
+        triple.mlkem1024_public_length, hqc_public, sizeof(hqc_public),
+        payload, sizeof(payload), NULL, 0, NULL, 0));
+  }
+
   EXPECT_ERR(monero_pq_encrypt_triple(NULL, 0, triple.mlkem768_public,
       triple.mlkem768_public_length, triple.mlkem1024_public, triple.mlkem1024_public_length,
       payload, sizeof(payload), NULL, 0, &envelope, &envelope_length));

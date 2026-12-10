@@ -214,6 +214,58 @@ MONERO_EXPORT monero_result monero_pq_decrypt_triple(
  */
 MONERO_EXPORT void monero_pq_free_triple_keypair(monero_pq_triple_keypair* keypair);
 
+/**
+ * Seals the plaintext with the four-way combiner: both lattice ciphertexts, the code-based
+ * HQC-128 ciphertext (the vendored liboqs's round-4 shapes, the thirty-two-byte secret), and
+ * the ephemeral X25519 public key all in the envelope, the four shared secrets poured into
+ * one derivation whose salt names this entry alone. The version byte 0x06 names the entry.
+ */
+MONERO_EXPORT monero_result monero_pq_encrypt_quad(
+    const uint8_t* x25519_public, size_t x25519_public_length,
+    const uint8_t* mlkem768_public, size_t mlkem768_public_length,
+    const uint8_t* mlkem1024_public, size_t mlkem1024_public_length,
+    const uint8_t* hqc_public, size_t hqc_public_length,
+    const uint8_t* plaintext, size_t plaintext_length,
+    const uint8_t* aad, size_t aad_length,
+    uint8_t** envelope_out, size_t* envelope_length_out);
+
+/**
+ * Opens an envelope that monero_pq_encrypt_quad sealed. Every failure answers the uniform
+ * rejection.
+ */
+MONERO_EXPORT monero_result monero_pq_decrypt_quad(
+    const uint8_t* x25519_private, size_t x25519_private_length,
+    const uint8_t* mlkem768_private, size_t mlkem768_private_length,
+    const uint8_t* mlkem1024_private, size_t mlkem1024_private_length,
+    const uint8_t* hqc_private, size_t hqc_private_length,
+    const uint8_t* envelope, size_t envelope_length,
+    const uint8_t* aad, size_t aad_length,
+    uint8_t** plaintext_out, size_t* plaintext_length_out);
+
+typedef struct monero_pq_quad_keypair {
+  uint8_t* x25519_public; size_t x25519_public_length;        /**< the X.509 encoding, 44 bytes */
+  uint8_t* x25519_private; size_t x25519_private_length;      /**< the PKCS#8 encoding, 48 bytes */
+  uint8_t* mlkem768_public; size_t mlkem768_public_length;    /**< the ML-KEM-768 public key, 1184 bytes */
+  uint8_t* mlkem768_private; size_t mlkem768_private_length;  /**< the ML-KEM-768 private key, 2400 bytes */
+  uint8_t* mlkem1024_public; size_t mlkem1024_public_length;  /**< the ML-KEM-1024 public key, 1568 bytes */
+  uint8_t* mlkem1024_private; size_t mlkem1024_private_length;/**< the ML-KEM-1024 private key, 3168 bytes */
+  uint8_t* hqc_public; size_t hqc_public_length;              /**< the HQC-128 public key, 2241 bytes (the round-4 shapes) */
+  uint8_t* hqc_private; size_t hqc_private_length;            /**< the HQC-128 private key, 2321 bytes */
+} monero_pq_quad_keypair;
+
+/**
+ * Generates a quad key pair whose halves the four-way combiner accepts: the triple's three
+ * halves plus the code-based HQC half from the vendored liboqs. On MONERO_ERROR the struct
+ * is zeroed and monero_last_error() answers the message.
+ */
+MONERO_EXPORT monero_result monero_pq_generate_quad_keypair(monero_pq_quad_keypair* keypair_out);
+
+/**
+ * Frees the buffers of a quad key pair that monero_pq_generate_quad_keypair filled, wiping
+ * the private halves before the release.
+ */
+MONERO_EXPORT void monero_pq_free_quad_keypair(monero_pq_quad_keypair* keypair);
+
 #ifdef __cplusplus
 }
 #endif

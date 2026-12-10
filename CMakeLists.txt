@@ -424,7 +424,9 @@ set(MONERO_C_LINK_LIBS
     ${UNBOUND_LIBRARIES}
 )
 
-target_link_libraries(monero_c PRIVATE ${MONERO_C_LINK_LIBS})
+target_link_libraries(monero_c PRIVATE ${MONERO_C_LINK_LIBS}
+    ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a)
+target_include_directories(monero_c PRIVATE ${CMAKE_SOURCE_DIR}/src/utils/liboqs/include)
 target_link_libraries(monero_c-static PRIVATE ${MONERO_C_LINK_LIBS})
 
 if (WIN32)
