@@ -144,7 +144,10 @@ static void test_the_version_pin(void) {
   CHECK(strncmp(OQS_version(), "0.16.0", 6) == 0);
 }
 
+static void test_the_kotlin_quad_fixture_walks_the_same_field_map(void);
+
 int main(void) {
+  test_the_kotlin_quad_fixture_walks_the_same_field_map();
   test_the_version_pin();
   test_the_anchored_known_answer();
   test_the_round_trip();
@@ -152,4 +155,56 @@ int main(void) {
 
   printf("%d/%d checks passed\n", g_checks - g_failures, g_checks);
   return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+// the per-lane quad fixtures' agreement, the c side: the kotlin lane's fixture -- sealed
+// through bouncy castle's round-3 hqc -- walks the same field map this lane's parser holds:
+// the version byte, the four length-prefixed ciphertext fields, the nonce, the seal. the
+// crypto agreement is not claimed (the vintage skew keeps this lane from opening the
+// kotlin's quad); the format agreement is what the two fixtures pin together
+static void test_the_kotlin_quad_fixture_walks_the_same_field_map(void) {
+  std::ifstream probe_candidates[] = {
+      std::ifstream(std::string(MONERO_PQ_VECTORS_DIR) + "/quad-kotlin-fixture.json"),
+      std::ifstream("quad-kotlin-fixture.json"),
+      std::ifstream("../vectors/quad-kotlin-fixture.json"),
+  };
+  std::string json;
+  for (auto& probe : probe_candidates) {
+    if (probe.good()) {
+      json = std::string((std::istreambuf_iterator<char>(probe)), std::istreambuf_iterator<char>());
+      break;
+    }
+  }
+  CHECK(!json.empty());
+
+  // the one field the walk needs: the envelope
+  const std::string needle = "\"envelope\": \"";
+  size_t at = json.find(needle);
+  CHECK(at != std::string::npos);
+  at += needle.size();
+  std::string envelope_hex = json.substr(at, json.find('"', at) - at);
+  CHECK(envelope_hex.size() % 2 == 0);
+  std::vector<uint8_t> envelope(envelope_hex.size() / 2);
+  for (size_t i = 0; i < envelope.size(); i++) {
+    envelope[i] = static_cast<uint8_t>(std::stoul(envelope_hex.substr(i * 2, 2), nullptr, 16));
+  }
+
+  CHECK(envelope.size() > 1);
+  CHECK(envelope[0] == 0x06);
+  size_t cursor = 1;
+  auto field = [&]() {
+    uint32_t length = (static_cast<uint32_t>(envelope[cursor]) << 24) | (static_cast<uint32_t>(envelope[cursor + 1]) << 16) |
+                     (static_cast<uint32_t>(envelope[cursor + 2]) << 8) | envelope[cursor + 3];
+    cursor += 4;
+    size_t start = cursor;
+    cursor += length;
+    return std::vector<uint8_t>(envelope.begin() + start, envelope.begin() + start + length);
+  };
+  CHECK(field().size() == 44);     // the x25519 public key, the x.509 encoding both lanes write
+  CHECK(field().size() == 1088);   // the ml-kem-768 ciphertext
+  CHECK(field().size() == 1568);   // the ml-kem-1024 ciphertext
+  CHECK(field().size() == 4433);   // the hqc ciphertext, the length both vintages share
+  CHECK(field().size() == 12);     // the gcm nonce
+  CHECK(field().size() == 46 + 16);  // the sealed payload and the tag together
+  CHECK(cursor == envelope.size());  // nothing trails the seal
 }

@@ -363,7 +363,11 @@ MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size
       if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_IVLEN, static_cast<int>(NONCE_LENGTH), nullptr) <= 0) fail_uniform();
       if (EVP_EncryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce) <= 0) fail_uniform();
 
+      // the version byte joins the authentication: the registry binds its own selector
+      // into every core envelope's tag, the consistency the deep review's phase 0.1 asks
       int moved = 0;
+      const uint8_t version_byte_v1 = ENVELOPE_VERSION;
+      if (EVP_EncryptUpdate(ctx.get(), nullptr, &moved, &version_byte_v1, 1) <= 0) fail_uniform();
       if (aad_length > 0 && EVP_EncryptUpdate(ctx.get(), nullptr, &moved, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
       if (EVP_EncryptUpdate(ctx.get(), nullptr, &moved, ephemeral_bytes.get(), ephemeral_length) <= 0) fail_uniform();
       if (EVP_EncryptUpdate(ctx.get(), nullptr, &moved, pq_ciphertext.data(), static_cast<int>(pq_ciphertext.size())) <= 0)
@@ -463,6 +467,8 @@ MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, siz
       if (EVP_DecryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce.data()) <= 0) fail_uniform();
 
       int moved = 0;
+      const uint8_t version_byte_v1 = ENVELOPE_VERSION;
+      if (EVP_DecryptUpdate(ctx.get(), nullptr, &moved, &version_byte_v1, 1) <= 0) fail_uniform();
       if (aad_length > 0 && EVP_DecryptUpdate(ctx.get(), nullptr, &moved, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
       if (EVP_DecryptUpdate(ctx.get(), nullptr, &moved, ephemeral_public_bytes.data(),
                             static_cast<int>(ephemeral_public_bytes.size())) <= 0)
@@ -1032,6 +1038,10 @@ MONERO_EXPORT monero_result monero_pq_encrypt_triple(
     if (EVP_EncryptInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr, nullptr, nullptr) <= 0) fail_uniform();
     if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_IVLEN, NONCE_LENGTH, nullptr) <= 0) fail_uniform();
     if (EVP_EncryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce) <= 0) fail_uniform();
+    // the version byte joins the authentication, the phase 0.1 consistency
+    const uint8_t version_byte = TRIPLE_VERSION;
+    int version_out_length = 0;
+    if (EVP_EncryptUpdate(ctx.get(), nullptr, &version_out_length, &version_byte, 1) <= 0) fail_uniform();
     int aad_out_length = 0;
     if (aad_length > 0 && EVP_EncryptUpdate(ctx.get(), nullptr, &aad_out_length, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
     int ephemeral_out_length = 0;
@@ -1133,6 +1143,10 @@ MONERO_EXPORT monero_result monero_pq_decrypt_triple(
     if (EVP_DecryptInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr, nullptr, nullptr) <= 0) fail_uniform();
     if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_IVLEN, NONCE_LENGTH, nullptr) <= 0) fail_uniform();
     if (EVP_DecryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce.data()) <= 0) fail_uniform();
+    // the version byte joins the authentication, the phase 0.1 consistency
+    const uint8_t version_byte = TRIPLE_VERSION;
+    int version_out_length = 0;
+    if (EVP_DecryptUpdate(ctx.get(), nullptr, &version_out_length, &version_byte, 1) <= 0) fail_uniform();
     int aad_out_length = 0;
     if (aad_length > 0 && EVP_DecryptUpdate(ctx.get(), nullptr, &aad_out_length, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
     int ephemeral_out_length = 0;
@@ -1230,6 +1244,10 @@ MONERO_EXPORT monero_result monero_pq_encrypt_quad(
     if (EVP_EncryptInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr, nullptr, nullptr) <= 0) fail_uniform();
     if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_IVLEN, NONCE_LENGTH, nullptr) <= 0) fail_uniform();
     if (EVP_EncryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce) <= 0) fail_uniform();
+    // the version byte joins the authentication, the phase 0.1 consistency
+    const uint8_t version_byte = QUAD_VERSION;
+    int version_out_length = 0;
+    if (EVP_EncryptUpdate(ctx.get(), nullptr, &version_out_length, &version_byte, 1) <= 0) fail_uniform();
     int aad_out_length = 0;
     if (aad_length > 0 && EVP_EncryptUpdate(ctx.get(), nullptr, &aad_out_length, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
     int ephemeral_out_length = 0;
@@ -1336,6 +1354,10 @@ MONERO_EXPORT monero_result monero_pq_decrypt_quad(
     if (EVP_DecryptInit_ex(ctx.get(), EVP_aes_256_gcm(), nullptr, nullptr, nullptr) <= 0) fail_uniform();
     if (EVP_CIPHER_CTX_ctrl(ctx.get(), EVP_CTRL_GCM_SET_IVLEN, NONCE_LENGTH, nullptr) <= 0) fail_uniform();
     if (EVP_DecryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce.data()) <= 0) fail_uniform();
+    // the version byte joins the authentication, the phase 0.1 consistency
+    const uint8_t version_byte = QUAD_VERSION;
+    int version_out_length = 0;
+    if (EVP_DecryptUpdate(ctx.get(), nullptr, &version_out_length, &version_byte, 1) <= 0) fail_uniform();
     int aad_out_length = 0;
     if (aad_length > 0 && EVP_DecryptUpdate(ctx.get(), nullptr, &aad_out_length, aad, static_cast<int>(aad_length)) <= 0) fail_uniform();
     int ephemeral_out_length = 0;

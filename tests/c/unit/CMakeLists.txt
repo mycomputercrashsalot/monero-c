@@ -116,6 +116,16 @@ target_link_libraries(monero_c_pq_quad_unit_tests PRIVATE monero_c-static monero
 target_include_directories(monero_c_pq_quad_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/src/utils/liboqs/include ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME monero_c_pq_quad_unit_tests COMMAND monero_c_pq_quad_unit_tests)
+
+# the second slh-dsa verification: the attestation vectors through the vendored liboqs
+add_executable(monero_c_pq_slhdsa_unit_tests monero_c_pq_slhdsa_unit_tests.c)
+target_link_libraries(monero_c_pq_slhdsa_unit_tests PRIVATE monero_c_test_common OpenSSL::Crypto
+    ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/lib/liboqs.a)
+target_include_directories(monero_c_pq_slhdsa_unit_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/include ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(monero_c_pq_slhdsa_unit_tests PRIVATE
+    MONERO_PQ_VECTORS_DIR_BAKED="${CMAKE_CURRENT_SOURCE_DIR}/../../../../pq-conformance/vectors")
+add_test(NAME monero_c_pq_slhdsa_unit_tests COMMAND monero_c_pq_slhdsa_unit_tests)
 add_test(NAME monero_c_pq_kat_unit_tests COMMAND monero_c_pq_kat_unit_tests)
 add_test(NAME monero_c_pq_oqs_unit_tests COMMAND monero_c_pq_oqs_unit_tests)
 add_test(NAME monero_c_cpp_unit_tests COMMAND monero_c_cpp_unit_tests)
