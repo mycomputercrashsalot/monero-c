@@ -33,7 +33,84 @@
 #include <openssl/rand.h>
 #include <openssl/x509.h>
 
+#ifdef MONERO_C_BUILD
 #include "common/monero_c_common.h"
+#else
+// the standalone build (the conformance program's c/ tree compiles this file without the
+// full monero-c build's MONERO_C_BUILD definition): the same boundary helpers the common
+// header provides, with the pq-local state they serve. the messages, the codes, and the
+// reset discipline match the full library's semantics, and monero_last_error() and
+// monero_last_error_code() answer this state where the full build's utils answer the
+// shared one. the slow-hash scratchpad release the full guard runs is a monero-crypto
+// concern this module never triggers
+#include <exception>
+#include <ios>
+#include <new>
+#include <system_error>
+
+namespace {
+namespace monero_c {
+
+thread_local std::string g_last_error;
+thread_local monero_error_code g_last_error_code = MONERO_ERROR_NONE;
+
+void set_last_error(const char* msg, monero_error_code code = MONERO_ERROR_GENERIC) noexcept {
+  g_last_error_code = code;
+  try { g_last_error = msg; } catch (...) { g_last_error.clear(); }
+}
+
+void set_null_error(const char* name) noexcept {
+  g_last_error_code = MONERO_ERROR_INVALID_ARGUMENT;
+  try { g_last_error = std::string(name) + " must not be null"; } catch (...) { g_last_error.clear(); }
+}
+
+void set_last_error_from_current_exception() noexcept {
+  try {
+    throw;
+  } catch (const std::bad_alloc& e) {
+    set_last_error(e.what(), MONERO_ERROR_OUT_OF_MEMORY);
+  } catch (const std::invalid_argument& e) {
+    set_last_error(e.what(), MONERO_ERROR_INVALID_ARGUMENT);
+  } catch (const std::ios_base::failure& e) {
+    set_last_error(e.what(), MONERO_ERROR_IO);
+  } catch (const std::system_error& e) {
+    set_last_error(e.what(), MONERO_ERROR_IO);
+  } catch (const std::exception& e) {
+    set_last_error(e.what(), MONERO_ERROR_GENERIC);
+  } catch (...) {
+    set_last_error("unknown error", MONERO_ERROR_GENERIC);
+  }
+}
+
+template <class T>
+void reset_out(T* out) {
+  if (out != nullptr) *out = T();
+}
+
+inline bool require(const void* ptr, const char* name) {
+  if (ptr != nullptr) return true;
+  set_null_error(name);
+  return false;
+}
+
+template <class F>
+monero_result guard(F&& fn) {
+  try {
+    fn();
+    return MONERO_OK;
+  } catch (...) {
+    set_last_error_from_current_exception();
+    return MONERO_ERROR;
+  }
+}
+
+}  // namespace monero_c
+}  // namespace
+
+MONERO_EXPORT const char* monero_last_error(void) { return monero_c::g_last_error.c_str(); }
+MONERO_EXPORT monero_error_code monero_last_error_code(void) { return monero_c::g_last_error_code; }
+#endif
+
 // the vendored C of PQClean carries C linkage, which the header does not name itself
 extern "C" {
 #include "pqclean/ml-dsa-65/sign.h"
