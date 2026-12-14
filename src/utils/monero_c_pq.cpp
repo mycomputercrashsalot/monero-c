@@ -364,7 +364,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size
       if (EVP_EncryptInit_ex(ctx.get(), nullptr, nullptr, session_key.data(), nonce) <= 0) fail_uniform();
 
       // the version byte joins the authentication: the registry binds its own selector
-      // into every core envelope's tag, the consistency the deep review's phase 0.1 asks
+      // into every core envelope's tag
       int moved = 0;
       const uint8_t version_byte_v1 = ENVELOPE_VERSION;
       if (EVP_EncryptUpdate(ctx.get(), nullptr, &moved, &version_byte_v1, 1) <= 0) fail_uniform();
