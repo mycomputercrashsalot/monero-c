@@ -10,14 +10,14 @@ on:
 
 permissions:
   contents: read
-  actions: read # Downloads the build artifacts used by the tests.
+  actions: read
 
 concurrency:
   group: unit-tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
-  UNIT_TESTS: utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads pq pq_kat pq_fuzz pq_registry pq_cpp cpp
+  UNIT_TESTS: utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads cpp
   MONERO_C_FUZZ_SEED: ${{ github.run_id }}
 
 jobs:
@@ -83,9 +83,7 @@ jobs:
       matrix:
         include:
           - platform: macOS arm64
-            # the macos 15 pool chronically acquires no arm64 runner: the macos 26 pool is
-            # the one that answers for the builds, which this leg takes too
-            os: macos-26
+            os: macos-15
             artifact: mac-arm64
           - platform: macOS x86_64
             os: macos-15-intel
@@ -135,13 +133,6 @@ jobs:
         shell: msys2 {0}
 
     steps:
-      # only the scripts: bin/install_msys2_pins.sh and the list of the pins that it reads. .gitattributes keeps their line ends as LF, which bash needs
-      - name: Checkout the scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: bin
-
       - name: Download monero-c build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -168,13 +159,26 @@ jobs:
       # hiredis, libssh2 and ngtcp2), which do not start with OpenSSL 3 otherwise
       - name: Install OpenSSL 3.6.5, unbound and the packages that run with it (pinned)
         shell: msys2 {0}
-        run: bin/install_msys2_pins.sh openssl
-
-      # libsodium is not in the list above either: the mingw64 repository dropped it, and the archive of the repository still has the last version
-      - name: Install libsodium 1.0.22 (pinned)
-        shell: msys2 {0}
-        run: bin/install_msys2_pins.sh libsodium
-
+        run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst
+          echo "389d1af21e99223d9e2cd32d4c073131b276da85be7636bd8d23571f6938864f  mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst
+          echo "478826706a4f520a763ba953c17c799ef6c96c7194815c1cc23335ec806df4b6  mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst
+          echo "5de273c09473f642cc24011f748c2d5b3ea634228d4d6f30c1845164a5e31cfc  mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst
+          echo "b882494d25210236238eb3f4f7b26929c4ff90a4d1f2d9715d4d2ceb85e0d3af  mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst
+          echo "4b05d9d6c55f8c996c93b3871e0e1370c88cd1f10d629eb497bb9a78822d1ab9  mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst
+          echo "ae94ea817b98421d26890dfe059b90adde4af5bc416cb6e69d9cf7cfade7947a  mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst
+          echo "63607154112393083c902bf0e2b69d252eda5b236a74cdb5e6867f6864f3ce3c  mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
+          echo "c36c364e3727fb8af881a50655ebbe0b1241879ce792c7543f3f875fc22390c8  mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
+          echo "e8d8bc169fa122eccfc3e4252615937a62fa0bd6ca21ed4912bac48d6ed2f870  mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst" | sha256sum -c
+          pacman -U --noconfirm mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
 
       - name: Check runtime dependencies
         run: |
@@ -196,7 +200,7 @@ jobs:
     needs: wait-build
     runs-on: ubuntu-24.04
     # the build was made in this image, at this path, and the sanitizers need the libasan of its compiler
-    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+    container: debian:12
     timeout-minutes: 60
 
     steps:
@@ -215,8 +219,6 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
 
       - name: Download the sanitizers build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

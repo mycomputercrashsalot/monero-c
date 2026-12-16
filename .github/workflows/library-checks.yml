@@ -12,9 +12,6 @@ jobs:
     name: ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    env:
-      EXPECTED_ARCH: ${{ matrix.filearch }}
-      GLIBC_FLOOR: ${{ matrix.glibc_floor }}
 
     strategy:
       fail-fast: false
@@ -34,8 +31,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
 
       - name: Download monero-c build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -48,12 +43,12 @@ jobs:
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/artifact
         run: |
-          file artifact/libmonero_c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file artifact/libmonero_c.so)"; exit 1; }
+          file artifact/libmonero_c.so | grep -q '${{ matrix.filearch }}' || { echo "wrong architecture: $(file artifact/libmonero_c.so)"; exit 1; }
           for library in libmonero_c.so libusb-1.0.so.0; do
             floor=$(objdump -T "artifact/$library" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
             echo "$library glibc floor: $floor"
             test -n "$floor" || { echo "could not determine the glibc floor of $library"; exit 1; }
-            test "$(printf '%s\n%s\n' "$GLIBC_FLOOR" "$floor" | sort -V | tail -1)" = "$GLIBC_FLOOR" || { echo "the glibc floor of $library is $floor, above $GLIBC_FLOOR"; exit 1; }
+            test "$(printf '%s\n${{ matrix.glibc_floor }}\n' "$floor" | sort -V | tail -1)" = "${{ matrix.glibc_floor }}" || { echo "the glibc floor of $library is $floor, above ${{ matrix.glibc_floor }}"; exit 1; }
           done
           ldd_out=$(ldd artifact/libmonero_c.so)
           echo "$ldd_out"
@@ -82,8 +77,6 @@ jobs:
     name: ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    env:
-      EXPECTED_ARCH: ${{ matrix.filearch }}
 
     strategy:
       fail-fast: false
@@ -104,8 +97,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
 
       - name: Download monero-c build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -115,7 +106,7 @@ jobs:
 
       - name: Check runtime dependencies
         run: |
-          lipo -archs artifact/libmonero_c.dylib | grep -qx "$EXPECTED_ARCH" || { echo "wrong native library architecture: $(lipo -archs artifact/libmonero_c.dylib)"; exit 1; }
+          lipo -archs artifact/libmonero_c.dylib | grep -qx '${{ matrix.filearch }}' || { echo "wrong native library architecture: $(lipo -archs artifact/libmonero_c.dylib)"; exit 1; }
           # the macos 26 runner builds against an sdk whose floor is above 11.0, and the
           # toolchain clamps the target to that floor: any minos at or above 11.0 is the
           # library supporting as far back as its sdk allows
@@ -150,8 +141,6 @@ jobs:
       # the scripts of tests/c/abi and the list of the exported functions. .gitattributes keeps their line ends as LF, which bash needs
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
 
       - name: Download monero-c build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

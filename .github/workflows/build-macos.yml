@@ -12,20 +12,6 @@ jobs:
     name: ${{ matrix.cpu }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
-    # actions: write for the replacement of the ccache, which only main saves
-    permissions:
-      contents: read
-      actions: write # Allows replacing the ccache entry saved by main.
-
-    env:
-      MARCH: ${{ matrix.march }}
-      MACOSX_DEPLOYMENT_TARGET: "11.0"
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      # every project gets ccache as the compiler launcher, and monero-project's own detection of it is turned off, so that it is not wrapped twice
-      CMAKE_CCACHE: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-      CCACHE_MAXSIZE: 1G
-      CCACHE_COMPRESS: "1"
-
     # the standard arm64 pools of macos-14 and macos-15 did not answer a whole day: a runner that
     # is never acquired cancels the job before a step runs, and that cancellation is the one thing
     # continue-on-error does not catch, so it takes the whole run down with it. the macos-26 pool
@@ -47,7 +33,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
           submodules: recursive
 
       - name: Install dependencies
@@ -71,8 +56,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
-          key: ccache-${{ matrix.arch }}
-          # the entries that were saved with the id of a run, before one entry was kept
+          key: ccache-${{ matrix.arch }}-${{ github.run_id }}
           restore-keys: |
             ccache-${{ matrix.arch }}-
 
@@ -177,9 +161,7 @@ jobs:
           cd external/monero-cpp/external/monero-project
           mkdir -p build/release
           cd build/release
-          # CMAKE_CCACHE contains multiple CMake arguments.
-          # shellcheck disable=SC2086
-          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
+          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="${{ matrix.march }}" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 
@@ -188,7 +170,6 @@ jobs:
           cd external/monero-cpp
           mkdir -p build
           cd build
-          # shellcheck disable=SC2086
           cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 $CMAKE_CCACHE ..
           cmake --build . --target monero-cpp-static -j3
           cd ../../..
@@ -197,7 +178,6 @@ jobs:
         run: |
           mkdir -p build
           cd build
-          # shellcheck disable=SC2086
           cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE ..
           grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib' CMakeCache.txt
           cmake --build . -j3
@@ -227,13 +207,12 @@ jobs:
 
       - name: Show the ccache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats | bin/job_summary.sh "ccache"
+        run: ccache --show-stats
 
-      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
-      # of the key instead of adding one per run
+      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores
       - name: Save ccache
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        uses: ./.github/actions/save-ccache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
-          key: ccache-${{ matrix.arch }}
+          key: ccache-${{ matrix.arch }}-${{ github.run_id }}

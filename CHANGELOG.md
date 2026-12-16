@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0-alpha.3 (2026-12-06)
+
+### Fixed
+
+* **`monero_wallet_relay_txs()`** names the transactions that already relayed when a later transaction of the set
+  fails to parse, which the error of a partial relay answers with its hashes on every path and not only the paths
+  that reach the relay.
+* The factories of the wallets hold the wallet they build in a `unique_ptr`, which an exception after the
+  allocation no longer leaks, and the wrong password of a keys wallet releases what it built.
+* A key image that a server answers is checked at the parse as a hex string of 64 characters, which the frozen
+  identity of an output reads before the wallet acts on it.
+* The leak sanitizer of the CI suppresses the static initializations of the vendored monero, whose checkpoints
+  and client factories are built once per process and never freed by design.
+
 ## 0.5.0-alpha.2 (2026-12-04)
 
 ### Fixed

@@ -12,10 +12,6 @@ jobs:
     name: x86_64
     runs-on: windows-latest
     timeout-minutes: 90
-    # actions: write for the replacement of the ccache, which only main saves
-    permissions:
-      contents: read
-      actions: write # Allows replacing the ccache entry saved by main.
 
     defaults:
       run:
@@ -32,7 +28,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
           submodules: recursive
 
       - name: Setup MSYS2 MINGW64
@@ -41,6 +36,7 @@ jobs:
           msystem: MINGW64
           update: true
           install: >-
+            mingw-w64-x86_64-toolchain
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ccache
             mingw-w64-x86_64-openssl
@@ -56,39 +52,36 @@ jobs:
             libtool
             wget
 
-      # the compiler, pinned: ccache hashes gcc, binutils and the headers of mingw-w64, so with the ones of the repository, which change every few weeks, the
-      # cache of the last run misses for every file (the monero-project step went from 1 to 19 minutes). The packages are in bin/msys2_pins.txt. The gcc
-      # runtime of the repository is split since 16.2.0-4 into libgcc, libstdc++ and cc-libs, which conflict with the pinned gcc-libs: drop them first
-      - name: Install the MinGW64 toolchain 16.2.0 (pinned)
-        shell: msys2 {0}
-        run: |
-          for p in libgcc libstdc++ cc-libs; do
-            if pacman -Q mingw-w64-x86_64-$p > /dev/null 2>&1; then
-              pacman -Rdd --noconfirm mingw-w64-x86_64-$p
-            fi
-          done
-          bin/install_msys2_pins.sh toolchain
-
       # unbound is not in the list above: the mingw64 repository dropped it, and the one that the module links comes pinned with
       # OpenSSL 3 here, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project. the packages that run with that
       # OpenSSL were rebuilt for it, so they go back with it: unbound, ldns, and the ones that cmake runs with (curl, libarchive,
       # hiredis, libssh2 and ngtcp2), which do not start with OpenSSL 3 otherwise
       - name: Install OpenSSL 3.6.5, unbound and the packages that run with it (pinned)
         shell: msys2 {0}
-        run: bin/install_msys2_pins.sh openssl
-
-      # zeromq and libsodium are not in the list above either: the mingw64 repository dropped them, and the archive of the repository still has the last
-      # versions. They need the runtime of gcc, which the toolchain above installed
-      - name: Install zeromq 4.3.5 and libsodium 1.0.22 (pinned)
-        shell: msys2 {0}
-        run: bin/install_msys2_pins.sh libsodium zeromq
+        run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst
+          echo "389d1af21e99223d9e2cd32d4c073131b276da85be7636bd8d23571f6938864f  mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst
+          echo "478826706a4f520a763ba953c17c799ef6c96c7194815c1cc23335ec806df4b6  mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst
+          echo "5de273c09473f642cc24011f748c2d5b3ea634228d4d6f30c1845164a5e31cfc  mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst
+          echo "b882494d25210236238eb3f4f7b26929c4ff90a4d1f2d9715d4d2ceb85e0d3af  mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst
+          echo "4b05d9d6c55f8c996c93b3871e0e1370c88cd1f10d629eb497bb9a78822d1ab9  mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst
+          echo "ae94ea817b98421d26890dfe059b90adde4af5bc416cb6e69d9cf7cfade7947a  mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst
+          echo "63607154112393083c902bf0e2b69d252eda5b236a74cdb5e6867f6864f3ce3c  mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst" | sha256sum -c
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
+          echo "c36c364e3727fb8af881a50655ebbe0b1241879ce792c7543f3f875fc22390c8  mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst" | sha256sum -c
+          pacman -U --noconfirm mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
 
       - name: Restore ccache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
-          key: ccache-windows
-          # the entries that were saved with the id of a run, before one entry was kept
+          key: ccache-windows-${{ github.run_id }}
           restore-keys: |
             ccache-windows-
 
@@ -117,14 +110,22 @@ jobs:
 
       - name: Install ICU v76.1
         shell: msys2 {0}
-        run: bin/install_msys2_pins.sh icu
+        run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
+          echo "43908bc001071edca02849e65bca94e9fedd5b9984400c7311bfaad9a292d200  mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst" | sha256sum -c
+          pacman -U --noconfirm mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
 
       - name: Install boost v1.87.0
         shell: msys2 {0}
         run: |
-          bin/install_msys2_pins.sh boost
+          # boost depends on boost-libs without a version, so install both from files or pacman takes the newest boost-libs
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst
+          echo "241919a5885a9270d0e0937e71cf5e146c2a8cabecc2714f09248350181cb1b6  mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst" | sha256sum -c
+          echo "5fd77df3e5983ba0d9c689f46151119e0e59b3da6850c5a0ba54068eeae7749c  mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst" | sha256sum -c
+          pacman -U --noconfirm mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
           # record versions of the msys2 libraries that get statically linked into the shipped binary
-          pacman -Q | grep mingw-w64 | sort | bin/job_summary.sh "MSYS2 packages"
+          pacman -Q | grep mingw-w64 | sort
 
       # the MINGW64 repository of MSYS2 doesn't have hidapi anymore, so it is built as on Linux, static
       - name: Install hidapi 0.14.0
@@ -171,7 +172,7 @@ jobs:
             -D USE_CCACHE=OFF \
             $CMAKE_CCACHE \
             ../../
-          make -j3 wallet cryptonote_protocol
+          make wallet cryptonote_protocol
 
       - name: Build monero-cpp libraries
         shell: msys2 {0}
@@ -180,7 +181,7 @@ jobs:
           mkdir -p build
           cd build
           cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF $CMAKE_CCACHE ..
-          cmake --build . --target monero-cpp-static -j3
+          cmake --build . --target monero-cpp-static
           cd ../../..
 
       - name: Build monero-c library
@@ -191,7 +192,7 @@ jobs:
           libusb_import=$(cygpath -m "$MINGW_PREFIX/lib/libusb-1.0.dll.a")
           cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH="$libusb_import" $CMAKE_CCACHE ..
           grep -Fxq "MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=$libusb_import" CMakeCache.txt
-          cmake --build . -j3
+          cmake --build .
           cd ..
 
       - name: Stage monero-c build
@@ -214,13 +215,12 @@ jobs:
 
       - name: Show the ccache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats | bin/job_summary.sh "ccache"
+        run: ccache --show-stats
 
-      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
-      # of the key instead of adding one per run
+      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores
       - name: Save ccache
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        uses: ./.github/actions/save-ccache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
-          key: ccache-windows
+          key: ccache-windows-${{ github.run_id }}
