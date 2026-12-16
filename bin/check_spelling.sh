@@ -44,8 +44,10 @@ print(",".join(words))
 PY
 )
 
-# the files of git, without the submodules, whose entries are folders, and without what the build and the tests leave around
+# the files of git, without the submodules, without the vendored upstream trees (liboqs,
+# liboqs-sig, pqclean: their spelling is upstream's and the pins stay byte-identical), and
+# without what the build and the tests leave around
 cd "$root"
-git ls-files -z | grep -zv '^external/' | xargs -0 "$venv/bin/codespell" "--ignore-words-list=$workspace_words" "$@"
+git ls-files -z | grep -zv '^external/\|^src/utils/liboqs/\|^src/utils/liboqs-sig/\|^src/utils/pqclean/' | xargs -0 "$venv/bin/codespell" "--ignore-words-list=$workspace_words" "$@"
 # codespell says nothing when it finds none
 echo "codespell $version: no typos"

@@ -41,6 +41,7 @@
     // a button for each task without this
     "tasks.statusbar.default.hide": true,
     "cSpell.words": [
+        "FO",
         "aabb",
         "aabbcc",
         "abababababababab",
