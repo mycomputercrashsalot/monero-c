@@ -37,7 +37,7 @@ add_executable(monero_c_threads_unit_tests monero_c_threads_unit_tests.c)
 target_link_libraries(monero_c_threads_unit_tests PRIVATE monero_c monero_c_test_common)
 
 add_executable(monero_c_pq_unit_tests monero_c_pq_unit_tests.c)
-target_link_libraries(monero_c_pq_unit_tests PRIVATE monero_c monero_c_test_common ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a)
+target_link_libraries(monero_c_pq_unit_tests PRIVATE monero_c monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
 
 # links the static library, whose objects carry the PQClean symbols that the shared library keeps
 # internal: the known-answer vectors of the official suite run against the vendored implementation
@@ -58,21 +58,21 @@ target_link_libraries(monero_c_pq_registry_unit_tests PRIVATE monero_c monero_c_
 
 # the constant-time battery of the depth wave: the dudect-style Welch t-test
 add_executable(monero_c_pq_dudect_unit_tests monero_c_pq_dudect_unit_tests.c)
-target_link_libraries(monero_c_pq_dudect_unit_tests PRIVATE monero_c-static monero_c_test_common ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a m)
+target_link_libraries(monero_c_pq_dudect_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>" m)
 target_include_directories(monero_c_pq_dudect_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 add_executable(monero_c_pq_fuzz_unit_tests monero_c_pq_fuzz_unit_tests.c)
 target_link_libraries(monero_c_pq_fuzz_unit_tests PRIVATE monero_c monero_c_test_common)
 
 add_executable(monero_c_pq_kat_unit_tests monero_c_pq_kat_unit_tests.c)
-target_link_libraries(monero_c_pq_kat_unit_tests PRIVATE monero_c-static monero_c_test_common ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a)
+target_link_libraries(monero_c_pq_kat_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
 target_include_directories(monero_c_pq_kat_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 # the liboqs differential of the fifth implementation family: a code lineage that shares
 # nothing with bouncy castle, pqclean, or the jdk, agreeing on the keys, the ciphertexts,
 # and the secrets -- the approved plan's move one
 add_executable(monero_c_pq_oqs_unit_tests monero_c_pq_oqs_unit_tests.c)
-target_link_libraries(monero_c_pq_oqs_unit_tests PRIVATE monero_c-static monero_c_test_common ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a ${OQS_LIBRARY})
+target_link_libraries(monero_c_pq_oqs_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
 target_include_directories(monero_c_pq_oqs_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src ${OQS_INCLUDE_DIR})
 
 add_executable(monero_c_cpp_unit_tests monero_c_cpp_unit_tests.cpp)
@@ -100,6 +100,7 @@ add_test(NAME monero_c_pq_cpp_unit_tests COMMAND monero_c_pq_cpp_unit_tests)
 # the hqc leg of the four-way combiner: the vendored static liboqs 0.16.0 (the round-4
 # shapes), the anchored known answer read from the corpus file, the round trip, the
 # wrong-ciphertext path
+if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
 add_executable(monero_c_pq_hqc_unit_tests monero_c_pq_hqc_unit_tests.cpp)
 target_link_libraries(monero_c_pq_hqc_unit_tests PRIVATE monero_c_test_common
     ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a OpenSSL::Crypto)
@@ -108,7 +109,9 @@ target_include_directories(monero_c_pq_hqc_unit_tests PRIVATE
 target_compile_definitions(monero_c_pq_hqc_unit_tests PRIVATE
     MONERO_PQ_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../../../pq-conformance/vectors")
 add_test(NAME monero_c_pq_hqc_unit_tests COMMAND monero_c_pq_hqc_unit_tests)
+endif()
 
+if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
 # the four-way combiner's seal and open, the c lane's own quad entry
 add_executable(monero_c_pq_quad_unit_tests monero_c_pq_quad_unit_tests.cpp)
 target_link_libraries(monero_c_pq_quad_unit_tests PRIVATE monero_c-static monero_c_test_common
@@ -116,6 +119,7 @@ target_link_libraries(monero_c_pq_quad_unit_tests PRIVATE monero_c-static monero
 target_include_directories(monero_c_pq_quad_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/src/utils/liboqs/include ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME monero_c_pq_quad_unit_tests COMMAND monero_c_pq_quad_unit_tests)
+endif()
 
 # the second slh-dsa verification: the attestation vectors through the vendored liboqs
 add_executable(monero_c_pq_slhdsa_unit_tests monero_c_pq_slhdsa_unit_tests.c)

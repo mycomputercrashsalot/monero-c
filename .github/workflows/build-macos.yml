@@ -156,6 +156,19 @@ jobs:
       - name: Put boost in /usr/local
         run: sudo cp -R boost-install/. /usr/local/
 
+      - name: Build liboqs 0.16.0
+        run: |
+          # the hqc leg of the post-quantum registry: liboqs from the pinned tarball with the hqc
+          # family enabled (brew's bottle ships without it), installed to /usr/local where the
+          # project's find_library finds it
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/open-quantum-safe/liboqs/archive/refs/tags/0.16.0.tar.gz
+          echo "162d5b510518ee5f285f82fa1f16402a885176e818bf1b1a4c3c91c9a2f01eae  0.16.0.tar.gz" | shasum -a 256 -c
+          tar xzf 0.16.0.tar.gz
+          cmake -S liboqs-0.16.0 -B liboqs-build -DOQS_ENABLE_KEM_HQC=ON -DOQS_ENABLE_KEM_ML_KEM=ON -DOQS_BUILD_ONLY_LIB=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build liboqs-build -j3
+          sudo cmake --install liboqs-build
+          test -s /usr/local/lib/liboqs.a
+
       - name: Build monero-project
         run: |
           cd external/monero-cpp/external/monero-project

@@ -2,8 +2,18 @@ cmake_minimum_required(VERSION 3.20)
 project(monero_c LANGUAGES CXX C)
 
 # liboqs: the fifth implementation family's library (the approved plan's move one)
-find_library(OQS_LIBRARY oqs HINTS /opt/homebrew/lib)
-find_path(OQS_INCLUDE_DIR oqs/kem.h HINTS /opt/homebrew/include)
+# the hqc leg of the four-way combiner: liboqs where it exists, the graceful gate where it
+# does not (the windows runners have no liboqs; the other entries build everywhere, pqclean
+# is vendored). the vendored static is the local developer's first candidate; the ci builds
+# the pinned 0.16.0 tarball and installs it to /usr/local, which the default search finds
+find_library(OQS_LIBRARY oqs HINTS ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib /opt/homebrew/lib)
+find_path(OQS_INCLUDE_DIR oqs/kem.h HINTS ${CMAKE_SOURCE_DIR}/src/utils/liboqs/include /opt/homebrew/include)
+if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
+  message(STATUS "the hqc leg: liboqs at ${OQS_LIBRARY}")
+else()
+  message(STATUS "the hqc leg: liboqs not found — the four-way combiner answers the uniform failure on this platform")
+  add_compile_definitions(MONERO_C_PQ_NO_HQC)
+endif()
 
 if (NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
@@ -347,6 +357,9 @@ add_library(monero_c-obj OBJECT ${MONERO_C_SRC_FILES})
 set_target_properties(monero_c-obj PROPERTIES POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden C_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 target_compile_definitions(monero_c-obj PRIVATE MONERO_C_BUILD)
+if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
+  target_include_directories(monero_c-obj PRIVATE ${OQS_INCLUDE_DIR})
+endif()
 
 target_include_directories(monero_c-obj
     PUBLIC
@@ -425,8 +438,7 @@ set(MONERO_C_LINK_LIBS
 )
 
 target_link_libraries(monero_c PRIVATE ${MONERO_C_LINK_LIBS}
-    ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a)
-target_include_directories(monero_c PRIVATE ${CMAKE_SOURCE_DIR}/src/utils/liboqs/include)
+    "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
 target_link_libraries(monero_c-static PRIVATE ${MONERO_C_LINK_LIBS})
 
 if (WIN32)

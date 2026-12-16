@@ -119,7 +119,9 @@ extern "C" {
 
 // the hqc leg of the four-way combiner: the vendored liboqs static (0.16.0, the round-4
 // shapes -- the thirty-two-byte shared secret, the HQC-1 algorithm name)
+#ifndef MONERO_C_PQ_NO_HQC
 #include <oqs/kem.h>
+#endif
 }
 
 namespace {
@@ -1288,16 +1290,21 @@ MONERO_EXPORT monero_result monero_pq_encrypt_quad(
     if (PQCLEAN_MLKEM1024_CLEAN_crypto_kem_enc(ciphertext1024.data(), const_cast<uint8_t*>(pq_secret_1024.data()), mlkem1024_public) != 0)
       fail_uniform();
 
+    std::vector<uint8_t> hqc_ciphertext(HQC_CIPHERTEXT_LENGTH);
+    wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
+#ifdef MONERO_C_PQ_NO_HQC
+    monero_c::set_last_error("the hqc leg is not built on this platform");
+    fail_uniform();
+#else
     // the code-based half: the vendored liboqs (the round-4 shapes, the HQC-1 name)
     OQS_KEM* hqc = OQS_KEM_new("HQC-1");
     if (hqc == nullptr) fail_uniform();
-    std::vector<uint8_t> hqc_ciphertext(HQC_CIPHERTEXT_LENGTH);
-    wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
     if (OQS_KEM_encaps(hqc, hqc_ciphertext.data(), const_cast<uint8_t*>(hqc_secret.data()), hqc_public) != OQS_SUCCESS) {
       OQS_KEM_free(hqc);
       fail_uniform();
     }
     OQS_KEM_free(hqc);
+#endif
 
     // the classical half
     evp_pkey ephemeral = generate_x25519();
@@ -1408,12 +1415,17 @@ MONERO_EXPORT monero_result monero_pq_decrypt_quad(
     if (PQCLEAN_MLKEM1024_CLEAN_crypto_kem_dec(const_cast<uint8_t*>(pq_secret_1024.data()), ciphertext1024.data(), mlkem1024_private) != 0)
       fail_uniform();
 
+    wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
+#ifdef MONERO_C_PQ_NO_HQC
+    monero_c::set_last_error("the hqc leg is not built on this platform");
+    fail_uniform();
+#else
     OQS_KEM* hqc = OQS_KEM_new("HQC-1");
     if (hqc == nullptr) fail_uniform();
-    wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
     const OQS_STATUS hqc_status = OQS_KEM_decaps(hqc, const_cast<uint8_t*>(hqc_secret.data()), hqc_ciphertext.data(), hqc_private);
     OQS_KEM_free(hqc);
     if (hqc_status != OQS_SUCCESS) fail_uniform();
+#endif
 
     evp_pkey recipient_private = read_x25519_private(x25519_private, x25519_private_length);
     evp_pkey ephemeral_public = read_x25519_public(ephemeral_public_bytes.data(), ephemeral_public_bytes.size());
@@ -1485,6 +1497,9 @@ MONERO_EXPORT monero_result monero_pq_generate_quad_keypair(monero_pq_quad_keypa
     monero_pq_triple_keypair lattice{};
     if (monero_pq_generate_triple_keypair(&lattice) != MONERO_OK) throw std::runtime_error("the triple keygen failed");
 
+#ifdef MONERO_C_PQ_NO_HQC
+    throw std::runtime_error("the hqc leg is not built on this platform");
+#else
     // the code-based half: the vendored liboqs's round-4 shapes
     OQS_KEM* hqc = OQS_KEM_new("HQC-1");
     if (hqc == nullptr) throw std::runtime_error("the hqc kem did not open");
@@ -1521,6 +1536,7 @@ MONERO_EXPORT monero_result monero_pq_generate_quad_keypair(monero_pq_quad_keypa
       monero_pq_free_triple_keypair(&lattice);
       throw;
     }
+#endif
   });
 }
 
