@@ -22,7 +22,7 @@ target_link_libraries(monero_c_rpc_connection_unit_tests PRIVATE monero_c monero
 # links the static library, to check what a program that does so finds: on Windows the functions are not imported from a DLL, and the closure of
 # the static archives is complete. The other tests use the DLL or the shared library
 add_executable(monero_c_static_unit_tests monero_c_static_unit_tests.c)
-target_link_libraries(monero_c_static_unit_tests PRIVATE monero_c-static monero_c_test_common ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a)
+target_link_libraries(monero_c_static_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a>")
 
 add_executable(monero_c_abi_unit_tests monero_c_abi_unit_tests.c)
 target_link_libraries(monero_c_abi_unit_tests PRIVATE monero_c monero_c_test_common)
@@ -103,7 +103,7 @@ add_test(NAME monero_c_pq_cpp_unit_tests COMMAND monero_c_pq_cpp_unit_tests)
 if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
 add_executable(monero_c_pq_hqc_unit_tests monero_c_pq_hqc_unit_tests.cpp)
 target_link_libraries(monero_c_pq_hqc_unit_tests PRIVATE monero_c_test_common
-    ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a OpenSSL::Crypto)
+    "$<$<BOOL:${OQS_LIBRARY}>:${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a>" OpenSSL::Crypto)
 target_include_directories(monero_c_pq_hqc_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/src/utils/liboqs/include ${CMAKE_SOURCE_DIR}/src)
 target_compile_definitions(monero_c_pq_hqc_unit_tests PRIVATE
@@ -115,13 +115,16 @@ if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
 # the four-way combiner's seal and open, the c lane's own quad entry
 add_executable(monero_c_pq_quad_unit_tests monero_c_pq_quad_unit_tests.cpp)
 target_link_libraries(monero_c_pq_quad_unit_tests PRIVATE monero_c-static monero_c_test_common
-    ${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a OpenSSL::Crypto)
+    "$<$<BOOL:${OQS_LIBRARY}>:${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a>" OpenSSL::Crypto)
 target_include_directories(monero_c_pq_quad_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/src/utils/liboqs/include ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME monero_c_pq_quad_unit_tests COMMAND monero_c_pq_quad_unit_tests)
 endif()
 
-# the second slh-dsa verification: the attestation vectors through the vendored liboqs
+# the second slh-dsa verification: the attestation vectors through the vendored liboqs-sig
+# static. it runs where that static exists (the local trees and the ci legs that build it in
+# place); the platforms without it skip the second verification, whose first one still runs
+if(EXISTS ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/lib/liboqs.a)
 add_executable(monero_c_pq_slhdsa_unit_tests monero_c_pq_slhdsa_unit_tests.c)
 target_link_libraries(monero_c_pq_slhdsa_unit_tests PRIVATE monero_c_test_common OpenSSL::Crypto
     ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/lib/liboqs.a)
@@ -130,6 +133,7 @@ target_include_directories(monero_c_pq_slhdsa_unit_tests PRIVATE
 target_compile_definitions(monero_c_pq_slhdsa_unit_tests PRIVATE
     MONERO_PQ_VECTORS_DIR_BAKED="${CMAKE_CURRENT_SOURCE_DIR}/../../../../pq-conformance/vectors")
 add_test(NAME monero_c_pq_slhdsa_unit_tests COMMAND monero_c_pq_slhdsa_unit_tests)
+endif()
 add_test(NAME monero_c_pq_kat_unit_tests COMMAND monero_c_pq_kat_unit_tests)
 add_test(NAME monero_c_pq_oqs_unit_tests COMMAND monero_c_pq_oqs_unit_tests)
 add_test(NAME monero_c_cpp_unit_tests COMMAND monero_c_cpp_unit_tests)
