@@ -1,3 +1,6 @@
+## 0.5.0-alpha.4
+* Follows monero-c 0.5.0-alpha.4 and downloads its release archives. See the [monero-c changelog](../../CHANGELOG.md) for the ABI and JSON shape changes.
+
 ## 0.5.0-alpha.3
 
 * Follows monero-c 0.5.0-alpha.3 and downloads its release archives. See the [monero-c changelog](../../CHANGELOG.md) for the ABI and JSON shape changes.

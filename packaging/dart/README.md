@@ -27,7 +27,7 @@ The build needs network access the first time, and the release of the version of
 
 ```yaml
 dependencies:
-  monero_native: ^0.5.0-alpha.3
+  monero_native: ^0.5.0-alpha.4
 ```
 
 ```dart

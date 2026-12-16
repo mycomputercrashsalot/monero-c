@@ -1,10 +1,18 @@
 # Changelog
 
+## 0.5.0-alpha.4 (2026-12-16)
+
+### Added
+
+* The post-quantum envelope registry through the C surface: the hybrid X25519 + ML-KEM-768 envelope, the authenticated wrapper (Ed25519 + ML-DSA-65 hybrid signature), the three-way combiner (X25519 + ML-KEM-768 + ML-KEM-1024, survives any two assumptions falling), and the four-way combiner with HQC-128 (survives a full break of structured lattices). PQClean (ML-KEM-768/1024, ML-DSA-65) is vendored and pinned; liboqs 0.16.0 builds from the pinned tarball with the HQC family enabled.
+* The hardening batteries over the PQ surface: the null-input battery over every function, the dudect constant-time battery, the fuzz walk, and a second SLH-DSA verification through liboqs-sig that shares no code with the first.
+* The pq test fleet in the CI: the liboqs build at the pinned digest and the ten pq test targets in the ctest run. The runners without liboqs compile the hqc leg out and the four-way combiner answers the uniform failure (the gate is `MONERO_C_PQ_NO_HQC`).
+
 ## 0.5.0-alpha.3 (2026-12-06)
 
 ### Fixed
 
-* **`monero_wallet_relay_txs()`** names the transactions that already relayed when a later transaction of the set
+* `monero_wallet_relay_txs()` names the transactions that already relayed when a later transaction of the set
   fails to parse, which the error of a partial relay answers with its hashes on every path and not only the paths
   that reach the relay.
 * The factories of the wallets hold the wallet they build in a `unique_ptr`, which an exception after the
@@ -18,7 +26,7 @@
 
 ### Fixed
 
-* **`monero_wallet_describe_tx_set()`** no longer refuses a wallet that only reads: the describe of an unsigned set needs
+* `monero_wallet_describe_tx_set()` no longer refuses a wallet that only reads: the describe of an unsigned set needs
   the view key alone, which the commitment it answers is taken with, so a wallet that only reads can describe the set
   that it built and hand the commitment to the wallet that signs. The guard stays on the sign, which needs the spend key.
 * The builds of macOS name their deployment target for cmake, which the SDK of the macos-26 runner would else raise to
@@ -29,7 +37,7 @@
 
 ### Breaking changes
 
-* **`monero_wallet_sign_txs()`** takes `expected_commitment` after `unsigned_tx_hex`, the "unsignedCommitment" that `monero_wallet_describe_tx_set()`
+* `monero_wallet_sign_txs()` takes `expected_commitment` after `unsigned_tx_hex`, the "unsignedCommitment" that `monero_wallet_describe_tx_set()`
   answered for the same set, and refuses a set that does not match it, so the set that signs is the set that was described. NULL skips the check, and
   an empty string is refused. It changes the signature of the function: a program built with the headers of 0.4.x has to be rebuilt.
 
@@ -72,15 +80,15 @@ returns 0.4.0, and a binding should ask for 0.4.x.
 
 ### Breaking changes
 
-* **Lists in objects.** `monero_wallet_get_accounts()`, `monero_wallet_get_subaddresses()` and `monero_wallet_get_address_book_entries()` return
+* Lists in objects. `monero_wallet_get_accounts()`, `monero_wallet_get_subaddresses()` and `monero_wallet_get_address_book_entries()` return
   `{"accounts":[...]}`, `{"subaddresses":[...]}` and `{"entries":[...]}`, and no longer a plain array. The other lists (the key images, the notes, the
   hashes, the seed languages) are arrays as they were.
-* **Tx sets.** `monero_wallet_create_tx()`, `monero_wallet_create_txs()`, `monero_wallet_sweep_output()`, `monero_wallet_sweep_dust()`,
+* Tx sets. `monero_wallet_create_tx()`, `monero_wallet_create_txs()`, `monero_wallet_sweep_output()`, `monero_wallet_sweep_dust()`,
   `monero_wallet_sign_txs()` and `monero_wallet_describe_tx_set()` return their tx set, the object with `txs` and the hex, and no longer
   `{"txSets":[{...}]}`. `monero_wallet_sweep_unlocked()` still returns `{"txSets":[...]}`, because it can make more than one set.
   `monero_wallet_sweep_dust()` returns `{}` when there is no dust, where it returned `{"txSets":[]}`. What they return still goes as it is into
   `monero_wallet_relay_tx_json()`, `monero_wallet_relay_txs_json()` and `monero_wallet_describe_tx_set()`, which take both forms.
-* **Outputs of the daemon.** `monero_daemon_get_outputs()` returns `{"blocks":[...]}`, with each output in the `outputs` of its tx and each tx in the
+* Outputs of the daemon. `monero_daemon_get_outputs()` returns `{"blocks":[...]}`, with each output in the `outputs` of its tx and each tx in the
   block of its height, and no longer an array of outputs. A tx has its `hash` and its `isLocked` flag, and a block its `height`. The blocks come in
   the order that they first appear in the outputs, so match the outputs by `amount` and `index`.
 
@@ -113,8 +121,8 @@ for 0.3.x. The JSON is the one of 0.2.x.
 
 ### Breaking changes
 
-* **`monero_daemon_connect()`** takes `zmq_uri` after `proxy_uri`, the ZMQ endpoint of the daemon (NULL for none).
-* **Accounts of any wallet.** `monero_wallet_get_accounts()` takes `tag` (NULL for all the accounts) and `skip_balances`, and
+* `monero_daemon_connect()` takes `zmq_uri` after `proxy_uri`, the ZMQ endpoint of the daemon (NULL for none).
+* Accounts of any wallet. `monero_wallet_get_accounts()` takes `tag` (NULL for all the accounts) and `skip_balances`, and
   `monero_wallet_get_account()` and `monero_wallet_get_subaddresses()` take `skip_balances`. The wallet of a server (`monero_wallet_rpc_*`) and a
   full wallet use the same functions, so `monero_wallet_rpc_get_accounts()`, `monero_wallet_rpc_get_account()` and
   `monero_wallet_rpc_get_subaddresses()` are removed.
@@ -201,11 +209,11 @@ binding should ask for 0.2.x. The JSON is the one of 0.1.0-alpha.1.
 
 ### Breaking changes
 
-* **`struct_size`.** `monero_wallet_listener_callbacks` and `monero_daemon_listener_callbacks` start with `uint32_t struct_size`, which the
+* `struct_size`. `monero_wallet_listener_callbacks` and `monero_daemon_listener_callbacks` start with `uint32_t struct_size`, which the
   program sets to the `sizeof` of its struct. `monero_wallet_listener_create()` and `monero_daemon_listener_create()` copy only that many
   bytes, and fail with `MONERO_ERROR_INVALID_ARGUMENT` if it is 0 or doesn't reach `user_data`. A later version can add callbacks at the end
   of the struct and a program built with these headers keeps working: a callback that its struct doesn't have is NULL.
-* **Callbacks of a wallet.** The notifications of a wallet go into a queue of the listener, and a thread of the listener calls the callbacks one
+* Callbacks of a wallet. The notifications of a wallet go into a queue of the listener, and a thread of the listener calls the callbacks one
   at a time and in order, with no lock of the wallet held. A callback can call the wallet: `monero_wallet_get_balance()` and the other calls
   that need what a sync holds wait until the sync is done, and the sync doesn't wait for the callback. Until now such a call never returned.
   `monero_wallet_sync()` and `monero_wallet_close()` return after the callbacks they caused, no callback of a listener starts after
@@ -237,23 +245,23 @@ The functions go from 291 to 295.
 
 ### Known limits
 
-* **Threads.** Don't use one wallet handle from two threads at once. Adding, removing and freeing the same listener from two threads can race,
+* Threads. Don't use one wallet handle from two threads at once. Adding, removing and freeing the same listener from two threads can race,
   so a binding keeps one native listener per wallet. See [Thread Safety](docs/thread-safety.md).
-* **Cancelling.** `monero_wallet_wait_for_next_block()` and `monero_daemon_wait_for_next_block_header()` can't be stopped, so use the
+* Cancelling. `monero_wallet_wait_for_next_block()` and `monero_daemon_wait_for_next_block_header()` can't be stopped, so use the
   functions with a timeout.
-* **Errors.** A network failure and most of the validation errors of monero-cpp are `MONERO_ERROR_GENERIC`, since monero-cpp throws one
+* Errors. A network failure and most of the validation errors of monero-cpp are `MONERO_ERROR_GENERIC`, since monero-cpp throws one
   type for them. There is no code for "not supported".
-* **Secrets.** The JSON text and the parse tree of `monero_wallet_create()`, and the copies that monero-cpp and wallet2 keep, are not wiped.
-* **Nodes.** A node that answers with JSON nested thousands of levels deep can crash the client, because monero-cpp parses the answers with a
+* Secrets. The JSON text and the parse tree of `monero_wallet_create()`, and the copies that monero-cpp and wallet2 keep, are not wiped.
+* Nodes. A node that answers with JSON nested thousands of levels deep can crash the client, because monero-cpp parses the answers with a
   recursive parser. Connect to nodes that you trust.
-* **Memory.** `monero_wallet_open()` with a wrong password leaks about 200 KB, a query of txs that filters some out leaks about 190 KB
+* Memory. `monero_wallet_open()` with a wrong password leaks about 200 KB, a query of txs that filters some out leaks about 190 KB
   for 100 txs, and `monero_wallet_get_outputs()` with an `inputQuery` in its `txQuery` leaks about 1.5 KB. All three are in monero-cpp.
-* **Transactions.** The ring size of the config is ignored, and the ring is always 16. The multisig test goes as far as the exchange of keys,
+* Transactions. The ring size of the config is ignored, and the ring is always 16. The multisig test goes as far as the exchange of keys,
   and doesn't sign a multisig tx.
-* **Wallets.** A wallet that `monero_wallet_create()` connected to a daemon doesn't see, for tens of seconds, the blocks that the daemon
+* Wallets. A wallet that `monero_wallet_create()` connected to a daemon doesn't see, for tens of seconds, the blocks that the daemon
   gets after that. `monero_wallet_get_multisig_info()` returns whatever the memory had in the threshold and the number of participants of a
   wallet that is not multisig.
-* **Platforms.** Linux needs glibc 2.34 or newer. There is no musl, iOS or Linux ARM32, and the Android build is not in the package. On
+* Platforms. Linux needs glibc 2.34 or newer. There is no musl, iOS or Linux ARM32, and the Android build is not in the package. On
   Windows, the DLL exports about 1,100 symbols of Boost besides the C ABI, the paths of wallets with characters that are not ASCII are
   not tested, and the build uses the MSYS2 libraries at the version that the repository has the day it builds.
 
@@ -279,23 +287,23 @@ prerelease: the C API and the JSON can still change between versions, and `moner
 
 ### Known limits
 
-* **Threads.** Don't use one wallet handle from two threads at once. Adding, removing and freeing the same listener from two threads can race,
+* Threads. Don't use one wallet handle from two threads at once. Adding, removing and freeing the same listener from two threads can race,
   so a binding keeps one native listener per wallet. A wallet callback runs under the lock of the wallet, so `monero_wallet_get_balance()`,
   `monero_wallet_get_unlocked_balance()`, `monero_wallet_get_txs()`, `monero_wallet_get_outputs()` and `monero_wallet_get_accounts()` called
   from it never return. See [Thread Safety](docs/thread-safety.md).
-* **Cancelling.** `monero_wallet_wait_for_next_block()` can't be stopped until a block comes.
-* **Errors.** A failure is `MONERO_ERROR` and a message, with no code, and the callback structs have no size field. Both will change the ABI before 1.0.
-* **Secrets.** The seed and the keys that the library copies are not wiped from its memory when they are released.
-* **Nodes.** A node that answers with JSON nested thousands of levels deep can crash the client, because monero-cpp parses the answers with a
+* Cancelling. `monero_wallet_wait_for_next_block()` can't be stopped until a block comes.
+* Errors. A failure is `MONERO_ERROR` and a message, with no code, and the callback structs have no size field. Both will change the ABI before 1.0.
+* Secrets. The seed and the keys that the library copies are not wiped from its memory when they are released.
+* Nodes. A node that answers with JSON nested thousands of levels deep can crash the client, because monero-cpp parses the answers with a
   recursive parser. Connect to nodes that you trust.
-* **Memory.** `monero_wallet_open()` with a wrong password leaks about 200 KB, a query of txs that filters some out leaks about 190 KB
+* Memory. `monero_wallet_open()` with a wrong password leaks about 200 KB, a query of txs that filters some out leaks about 190 KB
   for 100 txs, and `monero_wallet_get_outputs()` with an `inputQuery` in its `txQuery` leaks about 1.5 KB. All three are in monero-cpp.
-* **Transactions.** The ring size of the config is ignored, and the ring is always 16. The multisig test goes as far as the exchange of keys,
+* Transactions. The ring size of the config is ignored, and the ring is always 16. The multisig test goes as far as the exchange of keys,
   and doesn't sign a multisig tx.
-* **Wallets.** A wallet that `monero_wallet_create()` connected to a daemon doesn't see, for tens of seconds, the blocks that the daemon
+* Wallets. A wallet that `monero_wallet_create()` connected to a daemon doesn't see, for tens of seconds, the blocks that the daemon
   gets after that. `monero_wallet_get_multisig_info()` returns whatever the memory had in the threshold and the number of participants of a
   wallet that is not multisig.
-* **Platforms.** Linux needs glibc 2.34 or newer. There is no musl, Android, iOS or Linux ARM32. On Windows, the paths of wallets with
+* Platforms. Linux needs glibc 2.34 or newer. There is no musl, Android, iOS or Linux ARM32. On Windows, the paths of wallets with
   characters that are not ASCII are not tested, and the Windows build uses the MSYS2 libraries at the version that the repository has the
   day it builds.
 
