@@ -189,6 +189,7 @@ jobs:
           cd external/monero-cpp
           mkdir -p build
           cd build
+          # shellcheck disable=SC2086
           cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 $CMAKE_CCACHE ..
           cmake --build . --target monero-cpp-static -j3
           cd ../../..
@@ -197,6 +198,7 @@ jobs:
         run: |
           mkdir -p build
           cd build
+          # shellcheck disable=SC2086
           cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE ..
           grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib' CMakeCache.txt
           cmake --build . -j3

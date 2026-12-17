@@ -22,7 +22,7 @@ target_link_libraries(monero_c_rpc_connection_unit_tests PRIVATE monero_c monero
 # links the static library, to check what a program that does so finds: on Windows the functions are not imported from a DLL, and the closure of
 # the static archives is complete. The other tests use the DLL or the shared library
 add_executable(monero_c_static_unit_tests monero_c_static_unit_tests.c)
-target_link_libraries(monero_c_static_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a>")
+target_link_libraries(monero_c_static_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${CMAKE_SOURCE_DIR}/src/utils/liboqs/lib/liboqs.a>" OpenSSL::Crypto)
 
 add_executable(monero_c_abi_unit_tests monero_c_abi_unit_tests.c)
 target_link_libraries(monero_c_abi_unit_tests PRIVATE monero_c monero_c_test_common)
@@ -37,7 +37,7 @@ add_executable(monero_c_threads_unit_tests monero_c_threads_unit_tests.c)
 target_link_libraries(monero_c_threads_unit_tests PRIVATE monero_c monero_c_test_common)
 
 add_executable(monero_c_pq_unit_tests monero_c_pq_unit_tests.c)
-target_link_libraries(monero_c_pq_unit_tests PRIVATE monero_c monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
+target_link_libraries(monero_c_pq_unit_tests PRIVATE monero_c monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>" OpenSSL::Crypto)
 
 # links the static library, whose objects carry the PQClean symbols that the shared library keeps
 # internal: the known-answer vectors of the official suite run against the vendored implementation
@@ -58,14 +58,14 @@ target_link_libraries(monero_c_pq_registry_unit_tests PRIVATE monero_c monero_c_
 
 # the constant-time battery of the depth wave: the dudect-style Welch t-test
 add_executable(monero_c_pq_dudect_unit_tests monero_c_pq_dudect_unit_tests.c)
-target_link_libraries(monero_c_pq_dudect_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>" m)
+target_link_libraries(monero_c_pq_dudect_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>" OpenSSL::Crypto m)
 target_include_directories(monero_c_pq_dudect_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 add_executable(monero_c_pq_fuzz_unit_tests monero_c_pq_fuzz_unit_tests.c)
 target_link_libraries(monero_c_pq_fuzz_unit_tests PRIVATE monero_c monero_c_test_common)
 
 add_executable(monero_c_pq_kat_unit_tests monero_c_pq_kat_unit_tests.c)
-target_link_libraries(monero_c_pq_kat_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
+target_link_libraries(monero_c_pq_kat_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>" OpenSSL::Crypto)
 target_include_directories(monero_c_pq_kat_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 # the liboqs differential of the fifth implementation family: a code lineage that shares
@@ -74,7 +74,7 @@ target_include_directories(monero_c_pq_kat_unit_tests PRIVATE ${CMAKE_SOURCE_DIR
 # the oqs differential: the runners without liboqs skip it, the shared-linked pq tests still hold the surface
 if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
 add_executable(monero_c_pq_oqs_unit_tests monero_c_pq_oqs_unit_tests.c)
-target_link_libraries(monero_c_pq_oqs_unit_tests PRIVATE monero_c-static monero_c_test_common ${OQS_LIBRARY})
+target_link_libraries(monero_c_pq_oqs_unit_tests PRIVATE monero_c-static monero_c_test_common ${OQS_LIBRARY} OpenSSL::Crypto)
 target_include_directories(monero_c_pq_oqs_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src ${OQS_INCLUDE_DIR})
 add_test(NAME monero_c_pq_oqs_unit_tests COMMAND monero_c_pq_oqs_unit_tests)
 endif()
