@@ -438,7 +438,9 @@ set(MONERO_C_LINK_LIBS
 )
 
 target_link_libraries(monero_c PRIVATE ${MONERO_C_LINK_LIBS}
-    "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
+    "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>"
+    # the static liboqs calls the openssl of its build: it links after it, so the crypto lands again on its right
+    "$<$<BOOL:${OQS_LIBRARY}>:OpenSSL::Crypto>")
 target_link_libraries(monero_c-static PRIVATE ${MONERO_C_LINK_LIBS})
 
 if (WIN32)
