@@ -9,8 +9,8 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
-  actions: read
+  contents: read # the checkout and the vectors, nothing written anywhere
+  actions: read # the sanitizer archives are read from the build run's artifacts
 
 concurrency:
   group: unit-tests-${{ github.event.pull_request.number || github.ref }}
@@ -219,6 +219,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download the sanitizers build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

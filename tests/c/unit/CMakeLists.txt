@@ -130,8 +130,8 @@ endif()
 # place); the platforms without it skip the second verification, whose first one still runs
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/lib/liboqs.a)
 add_executable(monero_c_pq_slhdsa_unit_tests monero_c_pq_slhdsa_unit_tests.c)
-target_link_libraries(monero_c_pq_slhdsa_unit_tests PRIVATE monero_c_test_common OpenSSL::Crypto
-    ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/lib/liboqs.a)
+target_link_libraries(monero_c_pq_slhdsa_unit_tests PRIVATE monero_c_test_common
+    ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/lib/liboqs.a OpenSSL::Crypto)
 target_include_directories(monero_c_pq_slhdsa_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/src/utils/liboqs-sig/include ${CMAKE_SOURCE_DIR}/src)
 target_compile_definitions(monero_c_pq_slhdsa_unit_tests PRIVATE
