@@ -4,3 +4,5 @@
 regex = [\w\-]+(?:['’](?!s\b)[\w\-]+)*
 # what is not text, and the texts of the licenses of the components, which are not ours to correct ("maked" is in the one of mingw-w64)
 skip = *.png,*.ico,*.svg,*.pdf,*.drawio,packaging/common/licenses/*
+# the static libraries of a build, which the post-quantum workflow steps name
+ignore-words-list = statics
