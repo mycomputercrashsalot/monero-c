@@ -206,6 +206,7 @@ jobs:
           # liboqs statics build from the one pinned tarball, in place, at the paths the cmake
           # links name. on the runners where these statics cannot build (windows) the cmake gate
           # compiles the hqc leg out and the slh-dsa second verification skips
+          mkdir -p src/utils/liboqs/lib src/utils/liboqs-sig/lib
           curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/open-quantum-safe/liboqs/archive/refs/tags/0.16.0.tar.gz
           echo "162d5b510518ee5f285f82fa1f16402a885176e818bf1b1a4c3c91c9a2f01eae  0.16.0.tar.gz" | sha256sum -c
           tar xzf 0.16.0.tar.gz

@@ -71,9 +71,13 @@ target_include_directories(monero_c_pq_kat_unit_tests PRIVATE ${CMAKE_SOURCE_DIR
 # the liboqs differential of the fifth implementation family: a code lineage that shares
 # nothing with bouncy castle, pqclean, or the jdk, agreeing on the keys, the ciphertexts,
 # and the secrets -- the approved plan's move one
+# the oqs differential: the runners without liboqs skip it, the shared-linked pq tests still hold the surface
+if(OQS_LIBRARY AND OQS_INCLUDE_DIR)
 add_executable(monero_c_pq_oqs_unit_tests monero_c_pq_oqs_unit_tests.c)
-target_link_libraries(monero_c_pq_oqs_unit_tests PRIVATE monero_c-static monero_c_test_common "$<$<BOOL:${OQS_LIBRARY}>:${OQS_LIBRARY}>")
+target_link_libraries(monero_c_pq_oqs_unit_tests PRIVATE monero_c-static monero_c_test_common ${OQS_LIBRARY})
 target_include_directories(monero_c_pq_oqs_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src ${OQS_INCLUDE_DIR})
+add_test(NAME monero_c_pq_oqs_unit_tests COMMAND monero_c_pq_oqs_unit_tests)
+endif()
 
 add_executable(monero_c_cpp_unit_tests monero_c_cpp_unit_tests.cpp)
 target_link_libraries(monero_c_cpp_unit_tests PRIVATE monero_c monero_c_test_common)
@@ -135,5 +139,4 @@ target_compile_definitions(monero_c_pq_slhdsa_unit_tests PRIVATE
 add_test(NAME monero_c_pq_slhdsa_unit_tests COMMAND monero_c_pq_slhdsa_unit_tests)
 endif()
 add_test(NAME monero_c_pq_kat_unit_tests COMMAND monero_c_pq_kat_unit_tests)
-add_test(NAME monero_c_pq_oqs_unit_tests COMMAND monero_c_pq_oqs_unit_tests)
 add_test(NAME monero_c_cpp_unit_tests COMMAND monero_c_cpp_unit_tests)
