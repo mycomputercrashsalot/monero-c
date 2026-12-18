@@ -2,5 +2,6 @@ monero_c.h
 common/monero_c_rpc_connection.h
 daemon/monero_c_daemon.h
 utils/monero_c_utils.h
+utils/monero_c_pq.h
 wallet/monero_c_wallet.h
 utils/monero_c_pq.h
