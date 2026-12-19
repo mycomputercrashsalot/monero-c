@@ -11,7 +11,7 @@ jobs:
   build:
     name: ${{ matrix.cpu }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 180
+    timeout-minutes: 240
     # the standard arm64 pools of macos-14 and macos-15 did not answer a whole day: a runner that
     # is never acquired cancels the job before a step runs, and that cancellation is the one thing
     # continue-on-error does not catch, so it takes the whole run down with it. the macos-26 pool
