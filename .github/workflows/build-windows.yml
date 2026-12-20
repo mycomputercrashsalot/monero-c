@@ -41,7 +41,6 @@ jobs:
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ccache
             mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-protobuf
             mingw-w64-x86_64-expat
             mingw-w64-x86_64-ntldd
             git
@@ -115,6 +114,15 @@ jobs:
           wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=404,500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
           echo "43908bc001071edca02849e65bca94e9fedd5b9984400c7311bfaad9a292d200  mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst" | sha256sum -c
           pacman -U --noconfirm mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
+
+      # the msys2 repo dropped protobuf from its database while the files remain; install it from
+      # the pinned tarball the way the other pins work
+      - name: Install protobuf 31.0-1
+        shell: msys2 {0}
+        run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=404,500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-protobuf-31.0-1-any.pkg.tar.zst
+          echo "0c76a236d8be089eefd2a7518d3eaaae7953240512a649b4dfb0710443801439  mingw-w64-x86_64-protobuf-31.0-1-any.pkg.tar.zst" | sha256sum -c
+          pacman -U --noconfirm mingw-w64-x86_64-protobuf-31.0-1-any.pkg.tar.zst
 
       - name: Install boost v1.91.0
         shell: msys2 {0}
