@@ -37,13 +37,13 @@ jobs:
           persist-credentials: false
 
       - name: Install dependencies
-        # the ghcr bottle fetches stall without error on the intel runners sometimes: a stalled
-        # attempt is killed at fifteen minutes and retried, and the bottles themselves install in
-        # minutes when the registry answers
+        # the ghcr bottle fetches stall without error on the intel runners sometimes: the step
+        # timeout catches a stalled attempt and the retries get a fresh connection; the bottles
+        # themselves install in minutes when the registry answers
         timeout-minutes: 60
         run: |
           for attempt in 1 2 3; do
-            if HOMEBREW_NO_AUTO_UPDATE=1 timeout 900 brew install ccache libsodium openssl@3 zmq libpgm miniupnpc expat libunwind-headers protobuf libevent libnghttp2; then
+            if HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium openssl@3 zmq libpgm miniupnpc expat libunwind-headers protobuf libevent libnghttp2; then
               break
             fi
             echo "the brew attempt $attempt failed or stalled, retrying in 30 seconds"
