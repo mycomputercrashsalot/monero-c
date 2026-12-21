@@ -37,14 +37,19 @@ jobs:
           persist-credentials: false
 
       - name: Install dependencies
-        # the ghcr bottle fetches stall without error on the intel runners; the x86_64 builds from
-        # source instead of pulling bottles, and the step timeout covers the longer path
+        # the ghcr bottle fetches stall without error on the intel runners sometimes: a stalled
+        # attempt is killed at fifteen minutes and retried, and the bottles themselves install in
+        # minutes when the registry answers
         timeout-minutes: 60
         run: |
-          EXTRA=""
-          [ "$RUNNER_ARCH" = "X86" ] && EXTRA="-s"
-          # shellcheck disable=SC2086
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install $EXTRA ccache libsodium openssl@3 zmq libpgm miniupnpc expat libunwind-headers protobuf libevent libnghttp2
+          for attempt in 1 2 3; do
+            if HOMEBREW_NO_AUTO_UPDATE=1 timeout 900 brew install ccache libsodium openssl@3 zmq libpgm miniupnpc expat libunwind-headers protobuf libevent libnghttp2; then
+              break
+            fi
+            echo "the brew attempt $attempt failed or stalled, retrying in 30 seconds"
+            sleep 30
+            [ "$attempt" = 3 ] && exit 1
+          done
           # openssl is openssl@4 on newer images, which Boost.Asio does not build with, and monero-project and monero-cpp take the prefix of openssl
           # from brew unless it is given
           echo "OPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
