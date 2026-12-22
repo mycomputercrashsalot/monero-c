@@ -36,14 +36,26 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      # homebrew stopped serving x86_64 macos bottles, and ccache's formula graph pulls
+      # openssl@4, cmake and the installed dependents (llvm, rust, ruby) into hours of source
+      # builds: the release binary is universal and pinned instead
+      - name: Install ccache 4.14.4
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz
+          echo "de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72  ccache-4.14.4-darwin.tar.gz" | shasum -a 256 -c
+          tar xzf ccache-4.14.4-darwin.tar.gz
+          sudo cp ccache-4.14.4-darwin/ccache /usr/local/bin/ccache
+          ccache --version | head -1
+
       - name: Install dependencies
-        # the ghcr bottle fetches stall without error on the intel runners sometimes: the step
-        # timeout catches a stalled attempt and the retries get a fresh connection; the bottles
-        # themselves install in minutes when the registry answers
+        # the bottle tier is gone on x86_64 macos, so brew builds the list from its own
+        # digest-pinned formulae when a formula is missing; the installed-dependents check
+        # would rebuild the image's llvm and rust and is off; protobuf is not in the list
+        # because the cmake finds it only off apple; the retries cover the registry stalls
         timeout-minutes: 60
         run: |
           for attempt in 1 2 3; do
-            if HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium openssl@3 zmq libpgm miniupnpc expat libunwind-headers protobuf libevent libnghttp2; then
+            if HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 brew install libsodium openssl@3 zmq libpgm miniupnpc expat libunwind-headers libevent libnghttp2; then
               break
             fi
             echo "the brew attempt $attempt failed or stalled, retrying in 30 seconds"
