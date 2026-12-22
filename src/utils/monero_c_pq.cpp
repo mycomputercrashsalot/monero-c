@@ -388,9 +388,9 @@ MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size
                                 const uint8_t* mlkem768_public, size_t mlkem768_public_length,
                                 const uint8_t* plaintext, size_t plaintext_length,
                                 const uint8_t* aad, size_t aad_length,
-                                uint8_t** envelope_out, size_t* envelope_length_out) {
+                                uint8_t** envelope_out, size_t* out_envelope_length) {
   monero_c::reset_out(envelope_out);
-  monero_c::reset_out(envelope_length_out);
+  monero_c::reset_out(out_envelope_length);
   if (!monero_c::require(x25519_public, "x25519_public")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_public, "mlkem768_public")) return MONERO_ERROR;
   if (!monero_c::require(plaintext, "plaintext") && plaintext_length > 0) return MONERO_ERROR;
@@ -403,7 +403,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size
     return MONERO_ERROR;
   }
   if (!monero_c::require(envelope_out, "envelope_out")) return MONERO_ERROR;
-  if (!monero_c::require(envelope_length_out, "envelope_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_envelope_length, "out_envelope_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (mlkem768_public_length != MLKEM768_PUBLIC_LENGTH)
       throw std::invalid_argument("the ML-KEM-768 public key is not the 1184 bytes the spec names");
@@ -477,7 +477,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size
     append_field(envelope, sealed.data(), sealed.size());
 
     *envelope_out = dup_bytes(envelope.data(), envelope.size());
-    *envelope_length_out = envelope.size();
+    *out_envelope_length = envelope.size();
   });
 }
 
@@ -485,9 +485,9 @@ MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, siz
                                 const uint8_t* mlkem768_private, size_t mlkem768_private_length,
                                 const uint8_t* envelope, size_t envelope_length,
                                 const uint8_t* aad, size_t aad_length,
-                                uint8_t** plaintext_out, size_t* plaintext_length_out) {
+                                uint8_t** plaintext_out, size_t* out_plaintext_length) {
   monero_c::reset_out(plaintext_out);
-  monero_c::reset_out(plaintext_length_out);
+  monero_c::reset_out(out_plaintext_length);
   if (!monero_c::require(x25519_private, "x25519_private")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_private, "mlkem768_private")) return MONERO_ERROR;
   if (!monero_c::require(envelope, "envelope")) return MONERO_ERROR;
@@ -500,7 +500,7 @@ MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, siz
     return MONERO_ERROR;
   }
   if (!monero_c::require(plaintext_out, "plaintext_out")) return MONERO_ERROR;
-  if (!monero_c::require(plaintext_length_out, "plaintext_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_plaintext_length, "out_plaintext_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (mlkem768_private_length != MLKEM768_PRIVATE_LENGTH)
       throw std::invalid_argument("the ML-KEM-768 private key is not the 2400 bytes the spec names");
@@ -570,7 +570,7 @@ MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, siz
     }
 
     *plaintext_out = dup_bytes(plaintext.data(), plaintext.size());
-    *plaintext_length_out = plaintext.size();
+    *out_plaintext_length = plaintext.size();
   });
 }
 
@@ -850,9 +850,9 @@ MONERO_EXPORT monero_result monero_pq_seal_authenticated(
     const uint8_t* mldsa65_private, size_t mldsa65_private_length,
     const uint8_t* plaintext, size_t plaintext_length,
     const uint8_t* aad, size_t aad_length,
-    uint8_t** envelope_out, size_t* envelope_length_out) {
+    uint8_t** envelope_out, size_t* out_envelope_length) {
   monero_c::reset_out(envelope_out);
-  monero_c::reset_out(envelope_length_out);
+  monero_c::reset_out(out_envelope_length);
   if (!monero_c::require(x25519_public, "x25519_public")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_public, "mlkem768_public")) return MONERO_ERROR;
   if (!monero_c::require(ed25519_public, "ed25519_public")) return MONERO_ERROR;
@@ -869,7 +869,7 @@ MONERO_EXPORT monero_result monero_pq_seal_authenticated(
     return MONERO_ERROR;
   }
   if (!monero_c::require(envelope_out, "envelope_out")) return MONERO_ERROR;
-  if (!monero_c::require(envelope_length_out, "envelope_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_envelope_length, "out_envelope_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (ed25519_public_length != ED25519_PUBLIC_LENGTH || mldsa65_public_length != MLDSA65_PUBLIC_LENGTH)
       throw std::invalid_argument("the sender's public keys are not the lengths the second entry names");
@@ -906,7 +906,7 @@ MONERO_EXPORT monero_result monero_pq_seal_authenticated(
     append_field(envelope, mldsa_signature.data(), mldsa_signature.size());
     append_field(envelope, inner.data(), inner.size());
     *envelope_out = dup_bytes(envelope.data(), envelope.size());
-    *envelope_length_out = envelope.size();
+    *out_envelope_length = envelope.size();
   });
 }
 
@@ -917,9 +917,9 @@ MONERO_EXPORT monero_result monero_pq_open_authenticated(
     const uint8_t* mldsa65_public, size_t mldsa65_public_length,
     const uint8_t* envelope, size_t envelope_length,
     const uint8_t* aad, size_t aad_length,
-    uint8_t** plaintext_out, size_t* plaintext_length_out) {
+    uint8_t** plaintext_out, size_t* out_plaintext_length) {
   monero_c::reset_out(plaintext_out);
-  monero_c::reset_out(plaintext_length_out);
+  monero_c::reset_out(out_plaintext_length);
   if (!monero_c::require(x25519_private, "x25519_private")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_private, "mlkem768_private")) return MONERO_ERROR;
   if (!monero_c::require(ed25519_public, "ed25519_public")) return MONERO_ERROR;
@@ -934,7 +934,7 @@ MONERO_EXPORT monero_result monero_pq_open_authenticated(
     return MONERO_ERROR;
   }
   if (!monero_c::require(plaintext_out, "plaintext_out")) return MONERO_ERROR;
-  if (!monero_c::require(plaintext_length_out, "plaintext_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_plaintext_length, "out_plaintext_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (envelope_length < 1 || envelope[0] != AUTHENTICATED_VERSION) fail_uniform();
     const uint8_t* cursor = envelope + 1;
@@ -976,7 +976,7 @@ MONERO_EXPORT monero_result monero_pq_open_authenticated(
       fail_uniform();
     // the ownership passes to the caller's out-params, which the guard resets on the failure
     *plaintext_out = opened_raw;
-    *plaintext_length_out = opened_length;
+    *out_plaintext_length = opened_length;
   });
 }
 
@@ -1061,9 +1061,9 @@ MONERO_EXPORT monero_result monero_pq_encrypt_triple(
     const uint8_t* mlkem1024_public, size_t mlkem1024_public_length,
     const uint8_t* plaintext, size_t plaintext_length,
     const uint8_t* aad, size_t aad_length,
-    uint8_t** envelope_out, size_t* envelope_length_out) {
+    uint8_t** envelope_out, size_t* out_envelope_length) {
   monero_c::reset_out(envelope_out);
-  monero_c::reset_out(envelope_length_out);
+  monero_c::reset_out(out_envelope_length);
   if (!monero_c::require(x25519_public, "x25519_public")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_public, "mlkem768_public")) return MONERO_ERROR;
   if (!monero_c::require(mlkem1024_public, "mlkem1024_public")) return MONERO_ERROR;
@@ -1077,7 +1077,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt_triple(
     return MONERO_ERROR;
   }
   if (!monero_c::require(envelope_out, "envelope_out")) return MONERO_ERROR;
-  if (!monero_c::require(envelope_length_out, "envelope_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_envelope_length, "out_envelope_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (mlkem768_public_length != MLKEM768_PUBLIC_LENGTH)
       throw std::invalid_argument("the ML-KEM-768 public key is not the 1184 bytes the spec names");
@@ -1148,7 +1148,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt_triple(
     append_field(envelope, nonce, NONCE_LENGTH);
     append_field(envelope, sealed.data(), sealed.size());
     *envelope_out = dup_bytes(envelope.data(), envelope.size());
-    *envelope_length_out = envelope.size();
+    *out_envelope_length = envelope.size();
   });
 }
 
@@ -1158,9 +1158,9 @@ MONERO_EXPORT monero_result monero_pq_decrypt_triple(
     const uint8_t* mlkem1024_private, size_t mlkem1024_private_length,
     const uint8_t* envelope, size_t envelope_length,
     const uint8_t* aad, size_t aad_length,
-    uint8_t** plaintext_out, size_t* plaintext_length_out) {
+    uint8_t** plaintext_out, size_t* out_plaintext_length) {
   monero_c::reset_out(plaintext_out);
-  monero_c::reset_out(plaintext_length_out);
+  monero_c::reset_out(out_plaintext_length);
   if (!monero_c::require(x25519_private, "x25519_private")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_private, "mlkem768_private")) return MONERO_ERROR;
   if (!monero_c::require(mlkem1024_private, "mlkem1024_private")) return MONERO_ERROR;
@@ -1174,7 +1174,7 @@ MONERO_EXPORT monero_result monero_pq_decrypt_triple(
     return MONERO_ERROR;
   }
   if (!monero_c::require(plaintext_out, "plaintext_out")) return MONERO_ERROR;
-  if (!monero_c::require(plaintext_length_out, "plaintext_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_plaintext_length, "out_plaintext_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (envelope_length < 1 || envelope[0] != TRIPLE_VERSION) fail_uniform();
     const uint8_t* cursor = envelope + 1;
@@ -1243,7 +1243,7 @@ MONERO_EXPORT monero_result monero_pq_decrypt_triple(
     plaintext_length += decrypt_final_length;
     plaintext.resize(plaintext_length);
     *plaintext_out = dup_bytes(plaintext.data(), plaintext.size());
-    *plaintext_length_out = plaintext.size();
+    *out_plaintext_length = plaintext.size();
   });
 }
 
@@ -1254,9 +1254,9 @@ MONERO_EXPORT monero_result monero_pq_encrypt_quad(
     const uint8_t* hqc_public, size_t hqc_public_length,
     const uint8_t* plaintext, size_t plaintext_length,
     const uint8_t* aad, size_t aad_length,
-    uint8_t** envelope_out, size_t* envelope_length_out) {
+    uint8_t** envelope_out, size_t* out_envelope_length) {
   monero_c::reset_out(envelope_out);
-  monero_c::reset_out(envelope_length_out);
+  monero_c::reset_out(out_envelope_length);
   if (!monero_c::require(x25519_public, "x25519_public")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_public, "mlkem768_public")) return MONERO_ERROR;
   if (!monero_c::require(mlkem1024_public, "mlkem1024_public")) return MONERO_ERROR;
@@ -1271,7 +1271,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt_quad(
     return MONERO_ERROR;
   }
   if (!monero_c::require(envelope_out, "envelope_out")) return MONERO_ERROR;
-  if (!monero_c::require(envelope_length_out, "envelope_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_envelope_length, "out_envelope_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (mlkem768_public_length != MLKEM768_PUBLIC_LENGTH)
       throw std::invalid_argument("the ML-KEM-768 public key is not the 1184 bytes the spec names");
@@ -1362,7 +1362,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt_quad(
     append_field(envelope, nonce, NONCE_LENGTH);
     append_field(envelope, sealed.data(), sealed.size());
     *envelope_out = dup_bytes(envelope.data(), envelope.size());
-    *envelope_length_out = envelope.size();
+    *out_envelope_length = envelope.size();
   });
 }
 
@@ -1373,9 +1373,9 @@ MONERO_EXPORT monero_result monero_pq_decrypt_quad(
     const uint8_t* hqc_private, size_t hqc_private_length,
     const uint8_t* envelope, size_t envelope_length,
     const uint8_t* aad, size_t aad_length,
-    uint8_t** plaintext_out, size_t* plaintext_length_out) {
+    uint8_t** plaintext_out, size_t* out_plaintext_length) {
   monero_c::reset_out(plaintext_out);
-  monero_c::reset_out(plaintext_length_out);
+  monero_c::reset_out(out_plaintext_length);
   if (!monero_c::require(x25519_private, "x25519_private")) return MONERO_ERROR;
   if (!monero_c::require(mlkem768_private, "mlkem768_private")) return MONERO_ERROR;
   if (!monero_c::require(mlkem1024_private, "mlkem1024_private")) return MONERO_ERROR;
@@ -1390,7 +1390,7 @@ MONERO_EXPORT monero_result monero_pq_decrypt_quad(
     return MONERO_ERROR;
   }
   if (!monero_c::require(plaintext_out, "plaintext_out")) return MONERO_ERROR;
-  if (!monero_c::require(plaintext_length_out, "plaintext_length_out")) return MONERO_ERROR;
+  if (!monero_c::require(out_plaintext_length, "out_plaintext_length")) return MONERO_ERROR;
   return monero_c::guard([&] {
     if (envelope_length < 1 || envelope[0] != QUAD_VERSION) fail_uniform();
     const uint8_t* cursor = envelope + 1;
@@ -1468,7 +1468,7 @@ MONERO_EXPORT monero_result monero_pq_decrypt_quad(
     plaintext_length += decrypt_final_length;
     plaintext.resize(plaintext_length);
     *plaintext_out = dup_bytes(plaintext.data(), plaintext.size());
-    *plaintext_length_out = plaintext.size();
+    *out_plaintext_length = plaintext.size();
   });
 }
 

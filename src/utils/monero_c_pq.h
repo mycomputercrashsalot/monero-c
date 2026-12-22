@@ -72,12 +72,7 @@ MONERO_EXPORT monero_result monero_pq_generate_keypair(monero_pq_keypair* keypai
  *
  * The aad can be NULL when the caller binds nothing, which is the empty associated data.
  */
-MONERO_EXPORT monero_result monero_pq_encrypt(
-    const uint8_t* x25519_public, size_t x25519_public_length,
-    const uint8_t* mlkem768_public, size_t mlkem768_public_length,
-    const uint8_t* plaintext, size_t plaintext_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** envelope_out, size_t* envelope_length_out);
+MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size_t x25519_public_length, const uint8_t* mlkem768_public, size_t mlkem768_public_length, const uint8_t* plaintext, size_t plaintext_length, const uint8_t* aad, size_t aad_length, uint8_t** envelope_out, size_t* out_envelope_length);
 
 /**
  * Opens an envelope that monero_pq_encrypt or monero-kotlin's MoneroPq sealed, with the
@@ -85,12 +80,7 @@ MONERO_EXPORT monero_result monero_pq_encrypt(
  * data, another recipient's key, and a malformed envelope all answer the same error, since the
  * authentication reveals nothing of which check fell.
  */
-MONERO_EXPORT monero_result monero_pq_decrypt(
-    const uint8_t* x25519_private, size_t x25519_private_length,
-    const uint8_t* mlkem768_private, size_t mlkem768_private_length,
-    const uint8_t* envelope, size_t envelope_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** plaintext_out, size_t* plaintext_length_out);
+MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, size_t x25519_private_length, const uint8_t* mlkem768_private, size_t mlkem768_private_length, const uint8_t* envelope, size_t envelope_length, const uint8_t* aad, size_t aad_length, uint8_t** plaintext_out, size_t* out_plaintext_length);
 
 /**
  * Frees the buffers of a key pair that monero_pq_generate_keypair filled, wiping the private
@@ -130,16 +120,7 @@ MONERO_EXPORT monero_result monero_pq_generate_signing_keypair(monero_pq_signing
  * native encodings; a caller who holds the pair from monero_pq_generate_signing_keypair()
  * passes its fields whole.
  */
-MONERO_EXPORT monero_result monero_pq_seal_authenticated(
-    const uint8_t* x25519_public, size_t x25519_public_length,
-    const uint8_t* mlkem768_public, size_t mlkem768_public_length,
-    const uint8_t* ed25519_public, size_t ed25519_public_length,
-    const uint8_t* mldsa65_public, size_t mldsa65_public_length,
-    const uint8_t* ed25519_private, size_t ed25519_private_length,
-    const uint8_t* mldsa65_private, size_t mldsa65_private_length,
-    const uint8_t* plaintext, size_t plaintext_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** envelope_out, size_t* envelope_length_out);
+MONERO_EXPORT monero_result monero_pq_seal_authenticated(const uint8_t* x25519_public, size_t x25519_public_length, const uint8_t* mlkem768_public, size_t mlkem768_public_length, const uint8_t* ed25519_public, size_t ed25519_public_length, const uint8_t* mldsa65_public, size_t mldsa65_public_length, const uint8_t* ed25519_private, size_t ed25519_private_length, const uint8_t* mldsa65_private, size_t mldsa65_private_length, const uint8_t* plaintext, size_t plaintext_length, const uint8_t* aad, size_t aad_length, uint8_t** envelope_out, size_t* out_envelope_length);
 
 /**
  * Opens an envelope that monero_pq_seal_authenticated sealed. Every failure answers the uniform
@@ -147,14 +128,7 @@ MONERO_EXPORT monero_result monero_pq_seal_authenticated(
  * version this reader does not open are indistinguishable. The sender's public halves are the
  * reader's binding: an envelope that names another sender does not open.
  */
-MONERO_EXPORT monero_result monero_pq_open_authenticated(
-    const uint8_t* x25519_private, size_t x25519_private_length,
-    const uint8_t* mlkem768_private, size_t mlkem768_private_length,
-    const uint8_t* ed25519_public, size_t ed25519_public_length,
-    const uint8_t* mldsa65_public, size_t mldsa65_public_length,
-    const uint8_t* envelope, size_t envelope_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** plaintext_out, size_t* plaintext_length_out);
+MONERO_EXPORT monero_result monero_pq_open_authenticated(const uint8_t* x25519_private, size_t x25519_private_length, const uint8_t* mlkem768_private, size_t mlkem768_private_length, const uint8_t* ed25519_public, size_t ed25519_public_length, const uint8_t* mldsa65_public, size_t mldsa65_public_length, const uint8_t* envelope, size_t envelope_length, const uint8_t* aad, size_t aad_length, uint8_t** plaintext_out, size_t* out_plaintext_length);
 
 /**
  * Frees the buffers of a signing pair that monero_pq_generate_signing_keypair filled, wiping
@@ -188,25 +162,13 @@ MONERO_EXPORT monero_result monero_pq_generate_triple_keypair(monero_pq_triple_k
  * poured into one derivation in the order the format names. The version byte 0x03 names the
  * entry.
  */
-MONERO_EXPORT monero_result monero_pq_encrypt_triple(
-    const uint8_t* x25519_public, size_t x25519_public_length,
-    const uint8_t* mlkem768_public, size_t mlkem768_public_length,
-    const uint8_t* mlkem1024_public, size_t mlkem1024_public_length,
-    const uint8_t* plaintext, size_t plaintext_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** envelope_out, size_t* envelope_length_out);
+MONERO_EXPORT monero_result monero_pq_encrypt_triple(const uint8_t* x25519_public, size_t x25519_public_length, const uint8_t* mlkem768_public, size_t mlkem768_public_length, const uint8_t* mlkem1024_public, size_t mlkem1024_public_length, const uint8_t* plaintext, size_t plaintext_length, const uint8_t* aad, size_t aad_length, uint8_t** envelope_out, size_t* out_envelope_length);
 
 /**
  * Opens an envelope that monero_pq_encrypt_triple sealed. Every failure answers the uniform
  * rejection.
  */
-MONERO_EXPORT monero_result monero_pq_decrypt_triple(
-    const uint8_t* x25519_private, size_t x25519_private_length,
-    const uint8_t* mlkem768_private, size_t mlkem768_private_length,
-    const uint8_t* mlkem1024_private, size_t mlkem1024_private_length,
-    const uint8_t* envelope, size_t envelope_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** plaintext_out, size_t* plaintext_length_out);
+MONERO_EXPORT monero_result monero_pq_decrypt_triple(const uint8_t* x25519_private, size_t x25519_private_length, const uint8_t* mlkem768_private, size_t mlkem768_private_length, const uint8_t* mlkem1024_private, size_t mlkem1024_private_length, const uint8_t* envelope, size_t envelope_length, const uint8_t* aad, size_t aad_length, uint8_t** plaintext_out, size_t* out_plaintext_length);
 
 /**
  * Frees the buffers of a triple key pair that monero_pq_generate_triple_keypair filled, wiping
@@ -220,27 +182,13 @@ MONERO_EXPORT void monero_pq_free_triple_keypair(monero_pq_triple_keypair* keypa
  * the ephemeral X25519 public key all in the envelope, the four shared secrets poured into
  * one derivation whose salt names this entry alone. The version byte 0x06 names the entry.
  */
-MONERO_EXPORT monero_result monero_pq_encrypt_quad(
-    const uint8_t* x25519_public, size_t x25519_public_length,
-    const uint8_t* mlkem768_public, size_t mlkem768_public_length,
-    const uint8_t* mlkem1024_public, size_t mlkem1024_public_length,
-    const uint8_t* hqc_public, size_t hqc_public_length,
-    const uint8_t* plaintext, size_t plaintext_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** envelope_out, size_t* envelope_length_out);
+MONERO_EXPORT monero_result monero_pq_encrypt_quad(const uint8_t* x25519_public, size_t x25519_public_length, const uint8_t* mlkem768_public, size_t mlkem768_public_length, const uint8_t* mlkem1024_public, size_t mlkem1024_public_length, const uint8_t* hqc_public, size_t hqc_public_length, const uint8_t* plaintext, size_t plaintext_length, const uint8_t* aad, size_t aad_length, uint8_t** envelope_out, size_t* out_envelope_length);
 
 /**
  * Opens an envelope that monero_pq_encrypt_quad sealed. Every failure answers the uniform
  * rejection.
  */
-MONERO_EXPORT monero_result monero_pq_decrypt_quad(
-    const uint8_t* x25519_private, size_t x25519_private_length,
-    const uint8_t* mlkem768_private, size_t mlkem768_private_length,
-    const uint8_t* mlkem1024_private, size_t mlkem1024_private_length,
-    const uint8_t* hqc_private, size_t hqc_private_length,
-    const uint8_t* envelope, size_t envelope_length,
-    const uint8_t* aad, size_t aad_length,
-    uint8_t** plaintext_out, size_t* plaintext_length_out);
+MONERO_EXPORT monero_result monero_pq_decrypt_quad(const uint8_t* x25519_private, size_t x25519_private_length, const uint8_t* mlkem768_private, size_t mlkem768_private_length, const uint8_t* mlkem1024_private, size_t mlkem1024_private_length, const uint8_t* hqc_private, size_t hqc_private_length, const uint8_t* envelope, size_t envelope_length, const uint8_t* aad, size_t aad_length, uint8_t** plaintext_out, size_t* out_plaintext_length);
 
 typedef struct monero_pq_quad_keypair {
   uint8_t* x25519_public; size_t x25519_public_length;        /**< the X.509 encoding, 44 bytes */

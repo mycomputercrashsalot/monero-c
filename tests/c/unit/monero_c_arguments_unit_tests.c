@@ -33,7 +33,7 @@
 //  - a call that works returns what the caller has to free, and the test frees it.
 // A call with valid arguments is not made, since it would close, free or stop the fixture. Set MONERO_C_TEST_VERBOSE to print each call
 
-#define MAX_PARAMS 12
+#define MAX_PARAMS 20
 
 typedef enum arg_kind {
   K_END,

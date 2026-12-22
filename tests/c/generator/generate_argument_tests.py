@@ -24,6 +24,10 @@ KINDS = {
     'const char*': 'K_STR',
     'const char* const*': 'K_STRS',
     'monero_wallet*': 'K_WALLET',
+    'monero_pq_keypair*': 'K_PTR',
+    'monero_pq_signing_keypair*': 'K_PTR',
+    'monero_pq_triple_keypair*': 'K_PTR',
+    'monero_pq_quad_keypair*': 'K_PTR',
     'monero_daemon*': 'K_DAEMON',
     'monero_rpc_connection*': 'K_CONNECTION',
     'monero_wallet_listener*': 'K_WALLET_LISTENER',
@@ -216,7 +220,7 @@ def generate():
             body = 'return %s;' % call
         else:
             body = '(void) %s; return MONERO_OK;' % call
-        wrappers.append('static monero_result call_%s(void** a) { %s }' % (name, body if params else body.replace('a[', 'a[') ))
+        wrappers.append('static monero_result call_%s(void** a) { %s }' % (name, body if params else '(void) a; ' + body))
         mask = 0
         for index, (_, pname) in enumerate(params):
             if pname in required:
@@ -226,6 +230,8 @@ def generate():
         rows.append('  {"%s", call_%s, %d, {%s}, {%s}, 0x%x, %s},' % (name, name, len(params), kind_list, name_list, mask, 'RET_RESULT' if ret == 'monero_result' else 'RET_OTHER'))
     lines.extend(wrappers)
     lines.append('')
+    # the runner's storage is sized by MAX_PARAMS: a wider function than it would write past the slots
+    lines.append('_Static_assert(%d <= MAX_PARAMS, "the widest function does not fit the runner\'s slots; raise MAX_PARAMS");' % max(len(p) for p in (params for _, params in decls.values())))
     lines.append('static const arg_function g_functions[] = {')
     lines.extend(rows)
     lines.append('};')

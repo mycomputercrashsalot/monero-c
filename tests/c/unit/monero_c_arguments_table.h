@@ -96,12 +96,26 @@ static monero_result call_monero_daemon_submit_blocks(void** a) { return monero_
 static monero_result call_monero_daemon_submit_tx_hex(void** a) { return monero_daemon_submit_tx_hex((monero_daemon*) a[0], (const char*) a[1], *(bool*) a[2], (char**) a[3]); }
 static monero_result call_monero_daemon_wait_for_next_block_header(void** a) { return monero_daemon_wait_for_next_block_header((monero_daemon*) a[0], (char**) a[1]); }
 static monero_result call_monero_daemon_wait_for_next_block_header_timeout(void** a) { return monero_daemon_wait_for_next_block_header_timeout((monero_daemon*) a[0], *(uint32_t*) a[1], (char**) a[2], (bool*) a[3]); }
-static monero_result call_monero_last_error(void** a) { (void) monero_last_error(); return MONERO_OK; }
-static monero_result call_monero_last_error_code(void** a) { (void) monero_last_error_code(); return MONERO_OK; }
-static monero_result call_monero_last_error_rpc_code(void** a) { (void) monero_last_error_rpc_code(); return MONERO_OK; }
+static monero_result call_monero_last_error(void** a) { (void) a; (void) monero_last_error(); return MONERO_OK; }
+static monero_result call_monero_last_error_code(void** a) { (void) a; (void) monero_last_error_code(); return MONERO_OK; }
+static monero_result call_monero_last_error_rpc_code(void** a) { (void) a; (void) monero_last_error_rpc_code(); return MONERO_OK; }
+static monero_result call_monero_pq_decrypt(void** a) { return monero_pq_decrypt((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (uint8_t**) a[8], (size_t*) a[9]); }
+static monero_result call_monero_pq_decrypt_quad(void** a) { return monero_pq_decrypt_quad((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (const uint8_t*) a[8], *(size_t*) a[9], (const uint8_t*) a[10], *(size_t*) a[11], (uint8_t**) a[12], (size_t*) a[13]); }
+static monero_result call_monero_pq_decrypt_triple(void** a) { return monero_pq_decrypt_triple((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (const uint8_t*) a[8], *(size_t*) a[9], (uint8_t**) a[10], (size_t*) a[11]); }
+static monero_result call_monero_pq_encrypt(void** a) { return monero_pq_encrypt((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (uint8_t**) a[8], (size_t*) a[9]); }
+static monero_result call_monero_pq_encrypt_quad(void** a) { return monero_pq_encrypt_quad((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (const uint8_t*) a[8], *(size_t*) a[9], (const uint8_t*) a[10], *(size_t*) a[11], (uint8_t**) a[12], (size_t*) a[13]); }
+static monero_result call_monero_pq_encrypt_triple(void** a) { return monero_pq_encrypt_triple((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (const uint8_t*) a[8], *(size_t*) a[9], (uint8_t**) a[10], (size_t*) a[11]); }
 static monero_result call_monero_pq_free_bytes(void** a) { (void) monero_pq_free_bytes((uint8_t*) a[0]); return MONERO_OK; }
 static monero_result call_monero_pq_free_keypair(void** a) { (void) monero_pq_free_keypair((monero_pq_keypair*) a[0]); return MONERO_OK; }
+static monero_result call_monero_pq_free_quad_keypair(void** a) { (void) monero_pq_free_quad_keypair((monero_pq_quad_keypair*) a[0]); return MONERO_OK; }
+static monero_result call_monero_pq_free_signing_keypair(void** a) { (void) monero_pq_free_signing_keypair((monero_pq_signing_keypair*) a[0]); return MONERO_OK; }
+static monero_result call_monero_pq_free_triple_keypair(void** a) { (void) monero_pq_free_triple_keypair((monero_pq_triple_keypair*) a[0]); return MONERO_OK; }
 static monero_result call_monero_pq_generate_keypair(void** a) { return monero_pq_generate_keypair((monero_pq_keypair*) a[0]); }
+static monero_result call_monero_pq_generate_quad_keypair(void** a) { return monero_pq_generate_quad_keypair((monero_pq_quad_keypair*) a[0]); }
+static monero_result call_monero_pq_generate_signing_keypair(void** a) { return monero_pq_generate_signing_keypair((monero_pq_signing_keypair*) a[0]); }
+static monero_result call_monero_pq_generate_triple_keypair(void** a) { return monero_pq_generate_triple_keypair((monero_pq_triple_keypair*) a[0]); }
+static monero_result call_monero_pq_open_authenticated(void** a) { return monero_pq_open_authenticated((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (const uint8_t*) a[8], *(size_t*) a[9], (const uint8_t*) a[10], *(size_t*) a[11], (uint8_t**) a[12], (size_t*) a[13]); }
+static monero_result call_monero_pq_seal_authenticated(void** a) { return monero_pq_seal_authenticated((const uint8_t*) a[0], *(size_t*) a[1], (const uint8_t*) a[2], *(size_t*) a[3], (const uint8_t*) a[4], *(size_t*) a[5], (const uint8_t*) a[6], *(size_t*) a[7], (const uint8_t*) a[8], *(size_t*) a[9], (const uint8_t*) a[10], *(size_t*) a[11], (const uint8_t*) a[12], *(size_t*) a[13], (const uint8_t*) a[14], *(size_t*) a[15], (uint8_t**) a[16], (size_t*) a[17]); }
 static monero_result call_monero_rpc_connection_check_connection(void** a) { return monero_rpc_connection_check_connection((monero_rpc_connection*) a[0], (const uint32_t*) a[1], (bool*) a[2]); }
 static monero_result call_monero_rpc_connection_create(void** a) { return monero_rpc_connection_create((const char*) a[0], (monero_rpc_connection**) a[1]); }
 static monero_result call_monero_rpc_connection_free(void** a) { (void) monero_rpc_connection_free((monero_rpc_connection*) a[0]); return MONERO_OK; }
@@ -128,7 +142,7 @@ static monero_result call_monero_utils_get_abi_version(void** a) { return monero
 static monero_result call_monero_utils_get_default_ringdb_path(void** a) { return monero_utils_get_default_ringdb_path(*(int32_t*) a[0], (char**) a[1]); }
 static monero_result call_monero_utils_get_integrated_address(void** a) { return monero_utils_get_integrated_address(*(int32_t*) a[0], (const char*) a[1], (const char*) a[2], (char**) a[3]); }
 static monero_result call_monero_utils_get_payment_uri(void** a) { return monero_utils_get_payment_uri((const char*) a[0], *(int32_t*) a[1], (char**) a[2]); }
-static monero_result call_monero_utils_get_ring_size(void** a) { (void) monero_utils_get_ring_size(); return MONERO_OK; }
+static monero_result call_monero_utils_get_ring_size(void** a) { (void) a; (void) monero_utils_get_ring_size(); return MONERO_OK; }
 static monero_result call_monero_utils_is_valid_address(void** a) { (void) monero_utils_is_valid_address((const char*) a[0], *(int32_t*) a[1]); return MONERO_OK; }
 static monero_result call_monero_utils_is_valid_language(void** a) { (void) monero_utils_is_valid_language((const char*) a[0]); return MONERO_OK; }
 static monero_result call_monero_utils_is_valid_mnemonic(void** a) { (void) monero_utils_is_valid_mnemonic((const char*) a[0], (const char*) a[1]); return MONERO_OK; }
@@ -314,6 +328,7 @@ static monero_result call_monero_wallet_verify_message(void** a) { return monero
 static monero_result call_monero_wallet_wait_for_next_block(void** a) { return monero_wallet_wait_for_next_block((monero_wallet*) a[0], (uint64_t*) a[1]); }
 static monero_result call_monero_wallet_wait_for_next_block_timeout(void** a) { return monero_wallet_wait_for_next_block_timeout((monero_wallet*) a[0], *(uint32_t*) a[1], (uint64_t*) a[2], (bool*) a[3]); }
 
+_Static_assert(18 <= MAX_PARAMS, "the widest function does not fit the runner's slots; raise MAX_PARAMS");
 static const arg_function g_functions[] = {
   {"monero_daemon_add_auxiliary_pow", call_monero_daemon_add_auxiliary_pow, 4, {K_DAEMON, K_STR, K_STR, K_OUT_STR}, {"daemon", "block_template_blob", "aux_pow_json", "out_json"}, 0x9, RET_RESULT},
   {"monero_daemon_add_listener", call_monero_daemon_add_listener, 2, {K_DAEMON, K_DAEMON_LISTENER}, {"daemon", "listener"}, 0x3, RET_RESULT},
@@ -412,9 +427,23 @@ static const arg_function g_functions[] = {
   {"monero_last_error", call_monero_last_error, 0, {K_END}, {""}, 0x0, RET_OTHER},
   {"monero_last_error_code", call_monero_last_error_code, 0, {K_END}, {""}, 0x0, RET_OTHER},
   {"monero_last_error_rpc_code", call_monero_last_error_rpc_code, 0, {K_END}, {""}, 0x0, RET_OTHER},
+  {"monero_pq_decrypt", call_monero_pq_decrypt, 10, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_private", "x25519_private_length", "mlkem768_private", "mlkem768_private_length", "envelope", "envelope_length", "aad", "aad_length", "plaintext_out", "out_plaintext_length"}, 0x315, RET_RESULT},
+  {"monero_pq_decrypt_quad", call_monero_pq_decrypt_quad, 14, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_private", "x25519_private_length", "mlkem768_private", "mlkem768_private_length", "mlkem1024_private", "mlkem1024_private_length", "hqc_private", "hqc_private_length", "envelope", "envelope_length", "aad", "aad_length", "plaintext_out", "out_plaintext_length"}, 0x3155, RET_RESULT},
+  {"monero_pq_decrypt_triple", call_monero_pq_decrypt_triple, 12, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_private", "x25519_private_length", "mlkem768_private", "mlkem768_private_length", "mlkem1024_private", "mlkem1024_private_length", "envelope", "envelope_length", "aad", "aad_length", "plaintext_out", "out_plaintext_length"}, 0xc55, RET_RESULT},
+  {"monero_pq_encrypt", call_monero_pq_encrypt, 10, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_public", "x25519_public_length", "mlkem768_public", "mlkem768_public_length", "plaintext", "plaintext_length", "aad", "aad_length", "envelope_out", "out_envelope_length"}, 0x315, RET_RESULT},
+  {"monero_pq_encrypt_quad", call_monero_pq_encrypt_quad, 14, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_public", "x25519_public_length", "mlkem768_public", "mlkem768_public_length", "mlkem1024_public", "mlkem1024_public_length", "hqc_public", "hqc_public_length", "plaintext", "plaintext_length", "aad", "aad_length", "envelope_out", "out_envelope_length"}, 0x3155, RET_RESULT},
+  {"monero_pq_encrypt_triple", call_monero_pq_encrypt_triple, 12, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_public", "x25519_public_length", "mlkem768_public", "mlkem768_public_length", "mlkem1024_public", "mlkem1024_public_length", "plaintext", "plaintext_length", "aad", "aad_length", "envelope_out", "out_envelope_length"}, 0xc55, RET_RESULT},
   {"monero_pq_free_bytes", call_monero_pq_free_bytes, 1, {K_PTR}, {"bytes"}, 0x0, RET_OTHER},
   {"monero_pq_free_keypair", call_monero_pq_free_keypair, 1, {K_PTR}, {"keypair"}, 0x0, RET_OTHER},
+  {"monero_pq_free_quad_keypair", call_monero_pq_free_quad_keypair, 1, {K_PTR}, {"keypair"}, 0x0, RET_OTHER},
+  {"monero_pq_free_signing_keypair", call_monero_pq_free_signing_keypair, 1, {K_PTR}, {"keypair"}, 0x0, RET_OTHER},
+  {"monero_pq_free_triple_keypair", call_monero_pq_free_triple_keypair, 1, {K_PTR}, {"keypair"}, 0x0, RET_OTHER},
   {"monero_pq_generate_keypair", call_monero_pq_generate_keypair, 1, {K_PTR}, {"keypair_out"}, 0x0, RET_RESULT},
+  {"monero_pq_generate_quad_keypair", call_monero_pq_generate_quad_keypair, 1, {K_PTR}, {"keypair_out"}, 0x0, RET_RESULT},
+  {"monero_pq_generate_signing_keypair", call_monero_pq_generate_signing_keypair, 1, {K_PTR}, {"keypair_out"}, 0x0, RET_RESULT},
+  {"monero_pq_generate_triple_keypair", call_monero_pq_generate_triple_keypair, 1, {K_PTR}, {"keypair_out"}, 0x0, RET_RESULT},
+  {"monero_pq_open_authenticated", call_monero_pq_open_authenticated, 14, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_private", "x25519_private_length", "mlkem768_private", "mlkem768_private_length", "ed25519_public", "ed25519_public_length", "mldsa65_public", "mldsa65_public_length", "envelope", "envelope_length", "aad", "aad_length", "plaintext_out", "out_plaintext_length"}, 0x3155, RET_RESULT},
+  {"monero_pq_seal_authenticated", call_monero_pq_seal_authenticated, 18, {K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_PBYTES, K_SIZE, K_OUT_BYTES, K_OUT_SIZE}, {"x25519_public", "x25519_public_length", "mlkem768_public", "mlkem768_public_length", "ed25519_public", "ed25519_public_length", "mldsa65_public", "mldsa65_public_length", "ed25519_private", "ed25519_private_length", "mldsa65_private", "mldsa65_private_length", "plaintext", "plaintext_length", "aad", "aad_length", "envelope_out", "out_envelope_length"}, 0x31555, RET_RESULT},
   {"monero_rpc_connection_check_connection", call_monero_rpc_connection_check_connection, 3, {K_CONNECTION, K_PU32, K_OUT_BOOL}, {"connection", "timeout_ms", "out_changed"}, 0x5, RET_RESULT},
   {"monero_rpc_connection_create", call_monero_rpc_connection_create, 2, {K_STR, K_OUT_CONNECTION}, {"connection_json", "out_connection"}, 0x3, RET_RESULT},
   {"monero_rpc_connection_free", call_monero_rpc_connection_free, 1, {K_CONNECTION}, {"connection"}, 0x0, RET_OTHER},
