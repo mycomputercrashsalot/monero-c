@@ -12,15 +12,17 @@ jobs:
     name: ${{ matrix.cpu }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 240
-    # the standard arm64 pools of macos-14 and macos-15 did not answer a whole day: a runner that
-    # is never acquired cancels the job before a step runs, and that cancellation is the one thing
-    # continue-on-error does not catch, so it takes the whole run down with it. the macos-26 pool
-    # answered every time it was tried, so the arm64 builds there and nowhere else.
+    # a runner that is never acquired cancels the job before a step runs, and that cancellation is
+    # the one thing continue-on-error does not catch, so it takes the whole run down with it. the
+    # pools flip: macos-14 and macos-15 starved a whole day when the arm leg moved to macos-26, and
+    # macos-26 starved the evening of 12-23 while macos-15 answered (probed live, branch
+    # runner-probe). the arm64 builds on macos-15, whose SDK also keeps the 11.0 deployment
+    # target honest -- the macos-26 SDK's floor sits above it.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-26
+          - os: macos-15
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
