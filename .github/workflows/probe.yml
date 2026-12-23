@@ -1,0 +1,17 @@
+# One question: which mac pool answers today. Runs on this branch only, never on main.
+name: Runner probe
+on:
+  push:
+    branches: [runner-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-15-intel, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - run: uname -a
