@@ -18,13 +18,23 @@ for group in "$@"; do
   while read -r pin_group sha256 file; do
     [ "$pin_group" = "$group" ] || continue
     found=1
-    wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 -nv -P "$work" "$repo/$file"
+    wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=404,500,502,503,504 -nv -P "$work" "$repo/$file"
     echo "$sha256  $work/$file" | sha256sum -c
     files+=("$work/$file")
   done < <(grep -v '^#' "$pins")
   if [ "$found" -eq 0 ]; then
     echo "No package of the group $group in $pins" >&2
     exit 1
+  fi
+done
+
+# the toolchain group carries the merged runtime (gcc-libs) of its gcc, which conflicts with the split one the
+# repository installs (libgcc, libstdc++ and cc-libs): the split is removed first, with the dependency check
+# skipped because the pinned gcc-libs puts the same files right back
+for group in "$@"; do
+  if [ "$group" = "toolchain" ]; then
+    pacman -Rdd --noconfirm mingw-w64-x86_64-libgcc mingw-w64-x86_64-libstdc++ mingw-w64-x86_64-cc-libs
+    break
   fi
 done
 

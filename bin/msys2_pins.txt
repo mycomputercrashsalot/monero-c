@@ -7,8 +7,11 @@
 #   openssl    OpenSSL 3, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project, with unbound (the mingw64 repository dropped it) and the
 #              packages that were rebuilt for OpenSSL 4 and do not start with 3: ldns and the ones that cmake runs with (curl, libarchive, hiredis, libssh2
 #              and ngtcp2)
+#   buildtools cmake, ccache and expat: ccache hashes the tools it runs and the libraries that go into the
+#              binary, so the repository's drift would make every compile of the next run a miss
 #   libsodium  dropped from the mingw64 repository
 #   zeromq     dropped from the mingw64 repository, it needs libsodium
+#   protobuf   dropped from the repository's database while its files remain
 #   icu        the one that Boost was built with
 #   boost      boost depends on boost-libs without a version, so they are installed together from files
 toolchain acad5748942953f91a0f2bba03e20437b909366e55949f478f1b2f2d30c726a7 mingw-w64-x86_64-headers-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
@@ -33,6 +36,10 @@ openssl 63607154112393083c902bf0e2b69d252eda5b236a74cdb5e6867f6864f3ce3c mingw-w
 openssl c36c364e3727fb8af881a50655ebbe0b1241879ce792c7543f3f875fc22390c8 mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
 libsodium e8d8bc169fa122eccfc3e4252615937a62fa0bd6ca21ed4912bac48d6ed2f870 mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
 zeromq cc6774083f8f94d460267ac64165306a6989ea1d35d823c3dbf0c372b2b436ca mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
+buildtools 50319aee5f8c6463c93ab2e33f06e93028411777ff6f93f044284c418114e913 mingw-w64-x86_64-cmake-4.5.2-1-any.pkg.tar.zst
+buildtools c3ae80f613eacc700f6c3e70cc374b3689f5667f0f30c19aa49c8afb932a3e36 mingw-w64-x86_64-ccache-4.14.4-1-any.pkg.tar.zst
+buildtools 247987b33ccef023e5c0800b1f46238c4529adb7f7d9012b74ea08c3de08103c mingw-w64-x86_64-expat-2.11.0-1-any.pkg.tar.zst
+protobuf 0c76a236d8be089eefd2a7518d3eaaae7953240512a649b4dfb0710443801439 mingw-w64-x86_64-protobuf-31.0-1-any.pkg.tar.zst
 icu 43908bc001071edca02849e65bca94e9fedd5b9984400c7311bfaad9a292d200 mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
-boost 241919a5885a9270d0e0937e71cf5e146c2a8cabecc2714f09248350181cb1b6 mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
-boost 5fd77df3e5983ba0d9c689f46151119e0e59b3da6850c5a0ba54068eeae7749c mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst
+boost 8b4963e9002743d3cb2f9aecd528d1ec6be8bff27214d08458f8be6613c6fb4b mingw-w64-x86_64-boost-1.91.0-3-any.pkg.tar.zst
+boost a8e535225874e57b593da2f4db7e98d1e52e0b0162d4075eacaee1f347b182af mingw-w64-x86_64-boost-libs-1.91.0-3-any.pkg.tar.zst
