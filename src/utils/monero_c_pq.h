@@ -96,8 +96,9 @@ MONERO_EXPORT void monero_pq_free_bytes(uint8_t* bytes);
 
 /**
  * A signing pair of the second registry entry: the Ed25519 half for the classical
- * authentication, the ML-DSA-65 half for the post-quantum one. Either half alone carries the
- * authentication through its own transition; the pair holds both. The struct's buffers are
+ * authentication, the ML-DSA-65 half for the post-quantum one. The open verifies both halves:
+ * a forgery has to break both schemes together, and neither half alone carries the
+ * authentication. The struct's buffers are
  * freed together by monero_pq_free_signing_keypair(), which wipes the private halves first.
  */
 typedef struct monero_pq_signing_keypair {

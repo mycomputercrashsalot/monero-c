@@ -1293,7 +1293,8 @@ MONERO_EXPORT monero_result monero_pq_encrypt_quad(
     std::vector<uint8_t> hqc_ciphertext(HQC_CIPHERTEXT_LENGTH);
     wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
 #ifdef MONERO_C_PQ_NO_HQC
-    monero_c::set_last_error("the hqc leg is not built on this platform");
+    // the uniform failure answers, and the boundary's message from the exception overwrites
+    // anything set here: the platform's missing leg stays a refusal like every other
     fail_uniform();
 #else
     // the code-based half: the vendored liboqs (the round-4 shapes, the HQC-1 name)
@@ -1417,7 +1418,8 @@ MONERO_EXPORT monero_result monero_pq_decrypt_quad(
 
     wiped_buffer hqc_secret{std::vector<uint8_t>(HQC_SECRET_LENGTH)};
 #ifdef MONERO_C_PQ_NO_HQC
-    monero_c::set_last_error("the hqc leg is not built on this platform");
+    // the uniform failure answers, and the boundary's message from the exception overwrites
+    // anything set here: the platform's missing leg stays a refusal like every other
     fail_uniform();
 #else
     OQS_KEM* hqc = OQS_KEM_new("HQC-1");
