@@ -11,7 +11,9 @@
 #              binary, so the repository's drift would make every compile of the next run a miss
 #   libsodium  dropped from the mingw64 repository
 #   zeromq     dropped from the mingw64 repository, it needs libsodium
-#   protobuf   dropped from the repository's database while its files remain
+#   protobuf   dropped from the repository's database while its files remain; protobuf 31
+#              depends on abseil-cpp, which the repository removed on 2026-12-24 -- the file
+#              remains, so both install together from files and the dependency stays local
 #   icu        the one that Boost was built with
 #   boost      boost depends on boost-libs without a version, so they are installed together from files
 toolchain acad5748942953f91a0f2bba03e20437b909366e55949f478f1b2f2d30c726a7 mingw-w64-x86_64-headers-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
@@ -39,6 +41,7 @@ zeromq cc6774083f8f94d460267ac64165306a6989ea1d35d823c3dbf0c372b2b436ca mingw-w6
 buildtools 50319aee5f8c6463c93ab2e33f06e93028411777ff6f93f044284c418114e913 mingw-w64-x86_64-cmake-4.5.2-1-any.pkg.tar.zst
 buildtools c3ae80f613eacc700f6c3e70cc374b3689f5667f0f30c19aa49c8afb932a3e36 mingw-w64-x86_64-ccache-4.14.4-1-any.pkg.tar.zst
 buildtools 247987b33ccef023e5c0800b1f46238c4529adb7f7d9012b74ea08c3de08103c mingw-w64-x86_64-expat-2.11.0-1-any.pkg.tar.zst
+protobuf 2fb525de7a87f25b4b5cfd2d0c8f2a40c24f7bebfc18aca4dd693e92e624c481 mingw-w64-x86_64-abseil-cpp-20260817.0-1-any.pkg.tar.zst
 protobuf 0c76a236d8be089eefd2a7518d3eaaae7953240512a649b4dfb0710443801439 mingw-w64-x86_64-protobuf-31.0-1-any.pkg.tar.zst
 icu 43908bc001071edca02849e65bca94e9fedd5b9984400c7311bfaad9a292d200 mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
 boost 8b4963e9002743d3cb2f9aecd528d1ec6be8bff27214d08458f8be6613c6fb4b mingw-w64-x86_64-boost-1.91.0-3-any.pkg.tar.zst
