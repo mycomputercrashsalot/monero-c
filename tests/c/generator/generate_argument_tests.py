@@ -151,7 +151,7 @@ def bodies():
     for source in SOURCES:
         text = read(source)
         blank = blank_literals(text)
-        for m in re.finditer(r'^[A-Za-z_][\w:\* ]*?\b(monero_\w+)\([^;{]*\)\s*\{', blank, re.MULTILINE):
+        for m in re.finditer(r'^[A-Za-z_][\w:\* ]*?\b(monero_\w+|\w+_internal)\([^;{]*\)\s*\{', blank, re.MULTILINE):
             depth = 1
             i = m.end()
             while depth > 0 and i < len(blank):
@@ -161,6 +161,12 @@ def bodies():
                     depth -= 1
                 i += 1
             found[m.group(1)] = text[m.end():i]
+    # a wrapper that only delegates to an internal carries the internal's body: the
+    # requirements live where the checks are
+    for name, body in list(found.items()):
+        m = re.fullmatch(r'\s*return\s+(\w+_internal)\([^;]*\);\s*\}', blank_literals(body))
+        if m and m.group(1) in found:
+            found[name] = found[m.group(1)]
     return found
 
 

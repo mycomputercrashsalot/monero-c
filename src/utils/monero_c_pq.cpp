@@ -384,11 +384,12 @@ MONERO_EXPORT monero_result monero_pq_generate_keypair(monero_pq_keypair* keypai
   });
 }
 
-MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size_t x25519_public_length,
+static monero_result encrypt_internal(const uint8_t* x25519_public, size_t x25519_public_length,
                                 const uint8_t* mlkem768_public, size_t mlkem768_public_length,
                                 const uint8_t* plaintext, size_t plaintext_length,
                                 const uint8_t* aad, size_t aad_length,
-                                uint8_t** envelope_out, size_t* out_envelope_length) {
+                                uint8_t** envelope_out, size_t* out_envelope_length,
+                                const uint8_t* derivation_context, size_t derivation_context_length) {
   monero_c::reset_out(envelope_out);
   monero_c::reset_out(out_envelope_length);
   if (!monero_c::require(x25519_public, "x25519_public")) return MONERO_ERROR;
@@ -425,10 +426,22 @@ MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size
     if (ephemeral_length <= 0) fail_uniform();
     x509_bytes ephemeral_bytes(ephemeral_encoded);
 
-    // the hybrid derivation: both secrets poured into one HKDF, whose answer the guard wipes too
+    // the hybrid derivation: both secrets poured into one HKDF, whose answer the guard wipes
+    // too. the info carries the shape's context ahead of the caller's associated data when a
+    // shape builds on this core with its own domain
+    std::vector<uint8_t> derivation_info;
+    const uint8_t* info_bytes = aad;
+    size_t info_length = aad_length;
+    if (derivation_context_length > 0) {
+      derivation_info.reserve(derivation_context_length + aad_length);
+      derivation_info.insert(derivation_info.end(), derivation_context, derivation_context + derivation_context_length);
+      derivation_info.insert(derivation_info.end(), aad, aad + aad_length);
+      info_bytes = derivation_info.data();
+      info_length = derivation_info.size();
+    }
     wiped_buffer session_key{derive_session_key(pq_secret.data(), pq_secret.size(),
                                                 classical_secret.data(), classical_secret.size(),
-                                                aad, aad_length)};
+                                                info_bytes, info_length)};
 
     // the seal: AES-256-GCM over the payload, the associated data, and the envelope's public parts
     uint8_t nonce[NONCE_LENGTH];
@@ -481,11 +494,12 @@ MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size
   });
 }
 
-MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, size_t x25519_private_length,
+static monero_result decrypt_internal(const uint8_t* x25519_private, size_t x25519_private_length,
                                 const uint8_t* mlkem768_private, size_t mlkem768_private_length,
                                 const uint8_t* envelope, size_t envelope_length,
                                 const uint8_t* aad, size_t aad_length,
-                                uint8_t** plaintext_out, size_t* out_plaintext_length) {
+                                uint8_t** plaintext_out, size_t* out_plaintext_length,
+                                const uint8_t* derivation_context, size_t derivation_context_length) {
   monero_c::reset_out(plaintext_out);
   monero_c::reset_out(out_plaintext_length);
   if (!monero_c::require(x25519_private, "x25519_private")) return MONERO_ERROR;
@@ -532,10 +546,20 @@ MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, siz
     evp_pkey ephemeral_public = read_x25519_public(ephemeral_public_bytes.data(), ephemeral_public_bytes.size());
     wiped_buffer classical_secret{x25519_agree(recipient_private.get(), ephemeral_public.get())};
 
-    // the same derivation, the same seal
+    // the same derivation, the same seal, the shape's context ahead of the caller's data
+    std::vector<uint8_t> derivation_info;
+    const uint8_t* info_bytes = aad;
+    size_t info_length = aad_length;
+    if (derivation_context_length > 0) {
+      derivation_info.reserve(derivation_context_length + aad_length);
+      derivation_info.insert(derivation_info.end(), derivation_context, derivation_context + derivation_context_length);
+      derivation_info.insert(derivation_info.end(), aad, aad + aad_length);
+      info_bytes = derivation_info.data();
+      info_length = derivation_info.size();
+    }
     wiped_buffer session_key{derive_session_key(pq_secret.data(), pq_secret.size(),
                                                 classical_secret.data(), classical_secret.size(),
-                                                aad, aad_length)};
+                                                info_bytes, info_length)};
 
     std::vector<uint8_t> plaintext(sealed.size() - GCM_TAG_LENGTH);
     {
@@ -841,6 +865,31 @@ MONERO_EXPORT monero_result monero_pq_generate_signing_keypair(monero_pq_signing
   });
 }
 
+// the derivation context of the authenticated shape's inner envelope: the inner is never a
+// valid standalone envelope of the first entry, so a wrapper stripped off cannot downgrade
+// the reader to a v1 open with the sender's authentication silently gone
+static const char AUTHENTICATED_INNER_CONTEXT[] = "MoneroPq-Authenticated-Inner";
+
+MONERO_EXPORT monero_result monero_pq_encrypt(const uint8_t* x25519_public, size_t x25519_public_length,
+                                const uint8_t* mlkem768_public, size_t mlkem768_public_length,
+                                const uint8_t* plaintext, size_t plaintext_length,
+                                const uint8_t* aad, size_t aad_length,
+                                uint8_t** envelope_out, size_t* out_envelope_length) {
+  return encrypt_internal(x25519_public, x25519_public_length, mlkem768_public, mlkem768_public_length,
+                          plaintext, plaintext_length, aad, aad_length, envelope_out, out_envelope_length,
+                          nullptr, 0);
+}
+
+MONERO_EXPORT monero_result monero_pq_decrypt(const uint8_t* x25519_private, size_t x25519_private_length,
+                                const uint8_t* mlkem768_private, size_t mlkem768_private_length,
+                                const uint8_t* envelope, size_t envelope_length,
+                                const uint8_t* aad, size_t aad_length,
+                                uint8_t** plaintext_out, size_t* out_plaintext_length) {
+  return decrypt_internal(x25519_private, x25519_private_length, mlkem768_private, mlkem768_private_length,
+                          envelope, envelope_length, aad, aad_length, plaintext_out, out_plaintext_length,
+                          nullptr, 0);
+}
+
 MONERO_EXPORT monero_result monero_pq_seal_authenticated(
     const uint8_t* x25519_public, size_t x25519_public_length,
     const uint8_t* mlkem768_public, size_t mlkem768_public_length,
@@ -879,8 +928,10 @@ MONERO_EXPORT monero_result monero_pq_seal_authenticated(
     // the inner envelope: the first entry's own seal, called as the composition it is
     uint8_t* inner_raw = nullptr;
     size_t inner_length = 0;
-    if (monero_pq_encrypt(x25519_public, x25519_public_length, mlkem768_public, mlkem768_public_length,
-                          plaintext, plaintext_length, aad, aad_length, &inner_raw, &inner_length) != MONERO_OK)
+    if (encrypt_internal(x25519_public, x25519_public_length, mlkem768_public, mlkem768_public_length,
+                          plaintext, plaintext_length, aad, aad_length, &inner_raw, &inner_length,
+                          reinterpret_cast<const uint8_t*>(AUTHENTICATED_INNER_CONTEXT),
+                          sizeof(AUTHENTICATED_INNER_CONTEXT) - 1) != MONERO_OK)
       throw std::runtime_error("the inner envelope did not seal");
     std::vector<uint8_t> inner(inner_raw, inner_raw + inner_length);
     monero_pq_free_bytes(inner_raw);
@@ -971,8 +1022,10 @@ MONERO_EXPORT monero_result monero_pq_open_authenticated(
     // the inner envelope opens under the recipient's private halves
     uint8_t* opened_raw = nullptr;
     size_t opened_length = 0;
-    if (monero_pq_decrypt(x25519_private, x25519_private_length, mlkem768_private, mlkem768_private_length,
-                          inner.data(), inner.size(), aad, aad_length, &opened_raw, &opened_length) != MONERO_OK)
+    if (decrypt_internal(x25519_private, x25519_private_length, mlkem768_private, mlkem768_private_length,
+                          inner.data(), inner.size(), aad, aad_length, &opened_raw, &opened_length,
+                          reinterpret_cast<const uint8_t*>(AUTHENTICATED_INNER_CONTEXT),
+                          sizeof(AUTHENTICATED_INNER_CONTEXT) - 1) != MONERO_OK)
       fail_uniform();
     // the ownership passes to the caller's out-params, which the guard resets on the failure
     *plaintext_out = opened_raw;
