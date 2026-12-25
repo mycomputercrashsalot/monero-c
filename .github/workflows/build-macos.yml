@@ -185,7 +185,8 @@ jobs:
           key: boost-1.85.0-${{ matrix.arch }}-1
 
       - name: Put boost in /usr/local
-        run: sudo cp -R boost-install/. /usr/local/
+        run: # -X: the macs newer than the hosted images refuse the extended-attribute copy into /usr/local even as root
+sudo cp -RX boost-install/. /usr/local/
 
       - name: Build the vendored liboqs statics
         run: |
