@@ -16,13 +16,18 @@ jobs:
     # the one thing continue-on-error does not catch, so it takes the whole run down with it. the
     # pools flip: macos-14 and macos-15 starved a whole day when the arm leg moved to macos-26, and
     # macos-26 starved the evening of 12-23 while macos-15 answered (probed live, branch
-    # runner-probe). the arm64 builds on macos-15, whose SDK also keeps the 11.0 deployment
-    # target honest -- the macos-26 SDK's floor sits above it.
+    # runner-probe). the arm64 leg now takes a self-hosted runner (a mac of the maintainer's,
+    # labeled for it) because the macos-15 pool starved for two days straight and the hosted
+    # labels never route to self-hosted machines; the x86_64 leg stays on the hosted pool,
+    # which answers. the self-hosted mac runs macOS 26, whose SDK floor sits above 11.0 -- the
+    # toolchain pins the floor itself (-mmacosx-version-min=11.0 on every static and
+    # -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 on every cmake), so the artifact's floor stays honest
+    # wherever it builds.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: '[self-hosted, macOS, ARM64]'
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
