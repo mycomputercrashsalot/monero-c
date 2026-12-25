@@ -30,7 +30,7 @@ jobs:
   unit-linux:
     name: ${{ matrix.platform }}
     needs: wait-build
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ fromJSON(matrix.os) }}
     timeout-minutes: 30
 
     strategy:
@@ -38,10 +38,10 @@ jobs:
       matrix:
         include:
           - platform: Linux x86_64
-            os: ubuntu-24.04
+            os: '["ubuntu-24.04"]'
             artifact: linux-x86_64
           - platform: Linux arm64
-            os: ubuntu-24.04-arm
+            os: '["ubuntu-24.04-arm"]'
             artifact: linux-arm64
 
     steps:
@@ -75,7 +75,7 @@ jobs:
   unit-macos:
     name: ${{ matrix.platform }}
     needs: wait-build
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ fromJSON(matrix.os) }}
     timeout-minutes: 30
 
     strategy:
@@ -83,10 +83,11 @@ jobs:
       matrix:
         include:
           - platform: macOS arm64
-            os: macos-15
+            os: '["self-hosted", "macOS", "ARM64"]'
+            # the arm leg takes the self-hosted runner: the macos-15 pool starved two days
             artifact: mac-arm64
           - platform: macOS x86_64
-            os: macos-15-intel
+            os: '["macos-15-intel"]'
             artifact: mac-x86_64
 
     steps:

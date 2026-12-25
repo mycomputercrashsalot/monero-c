@@ -15,7 +15,7 @@ permissions:
 jobs:
   dotnet-linux:
     name: ${{ matrix.platform }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ fromJSON(matrix.os) }}
     timeout-minutes: 20
 
     strategy:
@@ -27,11 +27,11 @@ jobs:
             arch: x86_64
             debian12: false
           - platform: Ubuntu 24.04 x86_64
-            os: ubuntu-24.04
+            os: '["ubuntu-24.04"]'
             arch: x86_64
             debian12: false
           - platform: Debian 12 x86_64
-            os: ubuntu-24.04
+            os: '["ubuntu-24.04"]'
             arch: x86_64
             debian12: true
           - platform: Ubuntu 22.04 arm64
@@ -39,11 +39,11 @@ jobs:
             arch: aarch64
             debian12: false
           - platform: Ubuntu 24.04 arm64
-            os: ubuntu-24.04-arm
+            os: '["ubuntu-24.04-arm"]'
             arch: aarch64
             debian12: false
           - platform: Debian 12 arm64
-            os: ubuntu-24.04-arm
+            os: '["ubuntu-24.04-arm"]'
             arch: aarch64
             debian12: true
 
@@ -91,7 +91,7 @@ jobs:
 
   dotnet-windows-macos:
     name: ${{ matrix.platform }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ fromJSON(matrix.os) }}
     timeout-minutes: 30
 
     strategy:
@@ -99,11 +99,11 @@ jobs:
       matrix:
         include:
           - platform: Windows x86_64
-            os: windows-latest
+            os: '["windows-latest"]'
           - platform: macOS arm64
-            os: macos-15
+            os: '["macos-15"]'
           - platform: macOS x86_64
-            os: macos-15-intel
+            os: '["macos-15-intel"]'
 
     steps:
       - name: Checkout repository
