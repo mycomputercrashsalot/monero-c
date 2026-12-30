@@ -4,9 +4,8 @@
 #   toolchain  gcc, binutils and the mingw-w64 headers and runtime that the build compiles with: ccache hashes them, so the packages of the
 #              repository, which change every few weeks, would make every compile of the next run a miss. The split gcc runtime of the
 #              repository (libgcc, libstdc++, cc-libs) conflicts with this gcc-libs, and is removed before they are installed
-#   openssl    OpenSSL 3, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project, with unbound (the mingw64 repository dropped it) and the
-#              packages that were rebuilt for OpenSSL 4 and do not start with 3: ldns and the ones that cmake runs with (curl, libarchive, hiredis, libssh2
-#              and ngtcp2)
+#   openssl    OpenSSL 3, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project, and the packages that were rebuilt for OpenSSL 4 and
+#              do not start with 3: ldns and the ones that cmake runs with (curl, libarchive, hiredis, libssh2 and ngtcp2)
 #   libsodium  dropped from the mingw64 repository
 #   zeromq     dropped from the mingw64 repository, it needs libsodium
 #   icu        the one that Boost was built with
@@ -16,20 +15,19 @@
 #              without Trezor, but monero-cpp and monero-c look for it
 #   tools      cmake and ccache, which build the library. Their own libraries (jsoncpp, libuv, rhash, cppdap, fmt, xxhash, zstd) come from the
 #              repository, so a new soname of one of them stops cmake or ccache from starting, and the pins have to follow
-toolchain acad5748942953f91a0f2bba03e20437b909366e55949f478f1b2f2d30c726a7 mingw-w64-x86_64-headers-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
-toolchain d24b4e7614756414ae3ef58793265448a3ca7d5fd447a991e9b2facde7b59d75 mingw-w64-x86_64-crt-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
-toolchain 827363748ce3320683319d860ee4fcfcdbb36baf66aac6dab0ec3822be2d4ff7 mingw-w64-x86_64-binutils-2.47-3-any.pkg.tar.zst
-toolchain 481babe8c2fdfa4fc7f51bf13939701719af9f8166ef6a91a9a209cc25961b03 mingw-w64-x86_64-libmangle-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
-toolchain 7d86a267b6069198d28f3e77314282ff7b4e3c7bb8fe482299ca58f7a5b439db mingw-w64-x86_64-winpthreads-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
-toolchain 1d0ed7fda332a5c879de210f3d72c75fa1f3df7cc63dd951e763dec8eb02c1ee mingw-w64-x86_64-libwinpthread-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
-toolchain 7fcafd7ba30bd47000263e76a06bd893406c64f88955825f0a9188407a35c3d3 mingw-w64-x86_64-winstorecompat-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
-toolchain c17557d09371e39db38deb56c7da6ae54e2c65b6f3466ca02f4da26b616ca8c3 mingw-w64-x86_64-tools-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
-toolchain 37b97f372409fa7cf54d709bab892f34e9c62d2658230a09f783a89a55ae590e mingw-w64-x86_64-pkgconf-1~3.0.7-1-any.pkg.tar.zst
-toolchain c19e7caf09bbc89b2730556b2da73004118d4e1f967a685cc48524c7ff80d864 mingw-w64-x86_64-make-4.4.1-5-any.pkg.tar.zst
-toolchain f8e25ea67bb796e7f65550f0dca9fce4cdde8aaa3dadafe4d13c6a8233c8de26 mingw-w64-x86_64-gcc-libs-16.2.0-3-any.pkg.tar.zst
-toolchain 8b37c953ae12f3d8fa05c854236463231ea0a294dff423007cbd93d4d8089f9f mingw-w64-x86_64-gcc-16.2.0-3-any.pkg.tar.zst
+toolchain 16a50c456cd3e05db746e32c2c26cd417292a69e469087de30aa52b4143873f8 mingw-w64-x86_64-headers-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+toolchain 575c06a98a421cc97445e543ccc942fcd5f828fae18f56c5a5d4e9c3bc9a6a7f mingw-w64-x86_64-crt-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+toolchain a5e6de675bcd9d47bdb94f555ab6af9589a4c7dc813ab053c1c9c71f4aa03406 mingw-w64-x86_64-binutils-2.47-5-any.pkg.tar.zst
+toolchain fa4362123ee187fd379b410b34c9d65f189baccd6416f513c5b3904d58e1b3aa mingw-w64-x86_64-libmangle-14.0.0.r495.g63ebe6cdb-1-any.pkg.tar.zst
+toolchain 59bbbc9e0bdf317a24471f635ca101beacacf906716bacc1743f3630d33c5c3b mingw-w64-x86_64-winpthreads-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+toolchain d91352e827624a80a91a11bc164453156ff51ef5628098c33ddb4d5316134d07 mingw-w64-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+toolchain 6ff04dc97c8a6c68875da00a7152827dd3071a6d3127d528687c11eac3dd0124 mingw-w64-x86_64-winstorecompat-14.0.0.r495.g63ebe6cdb-1-any.pkg.tar.zst
+toolchain 1867936f38f5a16db18a8c2f6d02966c64d8c585cbb45c09a364c509dca3a1aa mingw-w64-x86_64-tools-14.0.0.r495.g63ebe6cdb-1-any.pkg.tar.zst
+toolchain f2beb7911203aa75d54ca48606a5d2bf3fa49b7c187b10a13f680cd8d2232139 mingw-w64-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst
+toolchain f8a6252ab47eb953c4802f39a1b416faaf166654e97d6e79bf1fa4db1925f98a mingw-w64-x86_64-make-4.4.1-7-any.pkg.tar.zst
+toolchain 04994387958c0726640ecb130d46f38e6ff93433aeda1d89c4779e16b9460b5d mingw-w64-x86_64-gcc-libs-16.2.0-9-any.pkg.tar.zst
+toolchain 4ccb5f3e862224030a7a335fa4c92ad5e4cc59aa653ef9b98caf51f09f8abddc mingw-w64-x86_64-gcc-16.2.0-9-any.pkg.tar.zst
 openssl 389d1af21e99223d9e2cd32d4c073131b276da85be7636bd8d23571f6938864f mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst
-openssl 478826706a4f520a763ba953c17c799ef6c96c7194815c1cc23335ec806df4b6 mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst
 openssl 5de273c09473f642cc24011f748c2d5b3ea634228d4d6f30c1845164a5e31cfc mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst
 openssl b882494d25210236238eb3f4f7b26929c4ff90a4d1f2d9715d4d2ceb85e0d3af mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst
 openssl 4b05d9d6c55f8c996c93b3871e0e1370c88cd1f10d629eb497bb9a78822d1ab9 mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst
@@ -38,9 +36,9 @@ openssl 63607154112393083c902bf0e2b69d252eda5b236a74cdb5e6867f6864f3ce3c mingw-w
 openssl c36c364e3727fb8af881a50655ebbe0b1241879ce792c7543f3f875fc22390c8 mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
 libsodium e8d8bc169fa122eccfc3e4252615937a62fa0bd6ca21ed4912bac48d6ed2f870 mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
 zeromq cc6774083f8f94d460267ac64165306a6989ea1d35d823c3dbf0c372b2b436ca mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
-icu 43908bc001071edca02849e65bca94e9fedd5b9984400c7311bfaad9a292d200 mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
-boost 241919a5885a9270d0e0937e71cf5e146c2a8cabecc2714f09248350181cb1b6 mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
-boost 5fd77df3e5983ba0d9c689f46151119e0e59b3da6850c5a0ba54068eeae7749c mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst
+icu 2d92b489f081c66f2803e15dfe950feedd97c548e5b6310db9e48db20e972123 mingw-w64-x86_64-icu-79.1-1-any.pkg.tar.zst
+boost 382d0e74cb504b3c09f903fe15b960f96e07c89e59c46f593be66044b9bfda46 mingw-w64-x86_64-boost-1.93.0-2-any.pkg.tar.zst
+boost ae1316c5d77eb1326e862fe8ae8656eb710bae364aa3f1a474b7892a02f43c34 mingw-w64-x86_64-boost-libs-1.93.0-2-any.pkg.tar.zst
 expat 247987b33ccef023e5c0800b1f46238c4529adb7f7d9012b74ea08c3de08103c mingw-w64-x86_64-expat-2.11.0-1-any.pkg.tar.zst
 protobuf 2fb525de7a87f25b4b5cfd2d0c8f2a40c24f7bebfc18aca4dd693e92e624c481 mingw-w64-x86_64-abseil-cpp-20260817.0-1-any.pkg.tar.zst
 protobuf 38d0354a0f1eb3904799ef6b5287330eeda39c96eb1249076edfb733dca92f93 mingw-w64-x86_64-protobuf-36.2-2-any.pkg.tar.zst

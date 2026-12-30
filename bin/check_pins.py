@@ -58,9 +58,10 @@ LIBRARIES = (
     # the 3.5 branch is the LTS, which is supported until 2030
     ("openssl", "openssl/openssl", r"openssl-(3\.5\.\d+)",
      [(tarball("openssl", "tar.gz"), (LINUX, ANDROID, MACOS, WINDOWS, README)), (step("OpenSSL"), (LINUX, ANDROID, MACOS, WINDOWS))]),
+    # Windows has no unbound of MSYS2: the repository dropped it before 1.26.3, so it builds from source there too
     ("unbound", "NLnetLabs/unbound", rf"release-{VERSION}",
-     [(tarball("unbound", "tar.gz"), (LINUX, ANDROID, MACOS, README)), (msys2("unbound"), (MSYS2_PINS, README)),
-      (step("unbound"), (LINUX, ANDROID, MACOS))]),
+     [(tarball("unbound", "tar.gz"), (LINUX, ANDROID, MACOS, WINDOWS, README)),
+      (step("unbound"), (LINUX, ANDROID, MACOS, WINDOWS))]),
     ("expat", "libexpat/libexpat", r"R_(\d+_\d+_\d+)",
      [(tarball("expat", "tar.bz2"), (LINUX, ANDROID)), (msys2("expat"), (MSYS2_PINS,)), (step("expat"), (LINUX, ANDROID))]),
     ("libsodium", "jedisct1/libsodium", rf"{VERSION}-RELEASE",

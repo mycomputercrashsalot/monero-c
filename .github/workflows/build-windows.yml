@@ -44,7 +44,6 @@ jobs:
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ccache
             mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-protobuf
             mingw-w64-x86_64-expat
             mingw-w64-x86_64-ntldd
             git
@@ -69,11 +68,12 @@ jobs:
           done
           bin/install_msys2_pins.sh toolchain
 
-      # unbound is not in the list above: the mingw64 repository dropped it, and the one that the module links comes pinned with
-      # OpenSSL 3 here, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project. the packages that run with that
-      # OpenSSL were rebuilt for it, so they go back with it: unbound, ldns, and the ones that cmake runs with (curl, libarchive,
-      # hiredis, libssh2 and ngtcp2), which do not start with OpenSSL 3 otherwise
-      - name: Install OpenSSL 3.6.5, unbound and the packages that run with it (pinned)
+      # unbound is not here and not among these pins: the mingw64 repository dropped it, and the archive stopped at 1.26.2, before
+      # the release that its security fixes want, so the library builds it from source below. OpenSSL 3 is pinned because OpenSSL 4
+      # does not build with the net_ssl.cpp of monero-project. the packages that run with that OpenSSL were rebuilt for it, so they
+      # go back with it: ldns, and the ones that cmake runs with (curl, libarchive, hiredis, libssh2 and ngtcp2), which do not
+      # start with OpenSSL 3 otherwise
+      - name: Install OpenSSL 3.6.5 and the packages that run with it (pinned)
         shell: msys2 {0}
         run: bin/install_msys2_pins.sh openssl
 
@@ -83,11 +83,25 @@ jobs:
         shell: msys2 {0}
         run: bin/install_msys2_pins.sh libsodium zeromq
 
-      # the rest of the list above, at a version too: expat, protobuf with its abseil, cmake and ccache. After the openssl step, which brings back
-      # the curl and the hiredis that cmake and ccache run with
+      # the rest of the list above, at a version too: expat, cmake and ccache, and protobuf with its abseil, which the mingw64 repository dropped
+      # like it did unbound and zeromq. After the openssl step, which brings back the curl and the hiredis that cmake and ccache run with
       - name: Install expat, protobuf, cmake and ccache (pinned)
         shell: msys2 {0}
         run: bin/install_msys2_pins.sh expat protobuf tools
+
+      # the security fixes of 1.26.3 build from source, as on Linux, Android and macOS: the mingw64 repository dropped unbound, and
+      # the archive of the repository stopped at 1.26.2. static and with -fPIC, so that the library of the DLL takes it in. the
+      # expat and the OpenSSL that it builds with are the pinned ones above
+      - name: Install unbound 1.26.3 (static)
+        shell: msys2 {0}
+        run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz
+          echo "9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04  unbound-1.26.3.tar.gz" | sha256sum -c
+          tar xzf unbound-1.26.3.tar.gz
+          cd unbound-1.26.3
+          ./configure --host=x86_64-w64-mingw32 --prefix=/mingw64 --with-libexpat=/mingw64 --with-ssl=/mingw64 --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --without-pythonmodule --without-pyunbound
+          make -j3
+          make install
 
       - name: Restore ccache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -123,11 +137,11 @@ jobs:
           make install_sw OPENSSLDIR="$directory"
           echo "OPENSSL_ROOT_DIR=$(cygpath -m "$prefix")" >> "$GITHUB_ENV"
 
-      - name: Install ICU 76.1 (pinned)
+      - name: Install ICU 79.1 (pinned)
         shell: msys2 {0}
         run: bin/install_msys2_pins.sh icu
 
-      - name: Install boost 1.87.0 (pinned)
+      - name: Install boost 1.93.0 (pinned)
         shell: msys2 {0}
         run: |
           bin/install_msys2_pins.sh boost
