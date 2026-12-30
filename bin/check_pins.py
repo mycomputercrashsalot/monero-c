@@ -63,11 +63,14 @@ LIBRARIES = (
      [(tarball("unbound", "tar.gz"), (LINUX, ANDROID, MACOS, WINDOWS, README)),
       (step("unbound"), (LINUX, ANDROID, MACOS, WINDOWS))]),
     ("expat", "libexpat/libexpat", r"R_(\d+_\d+_\d+)",
-     [(tarball("expat", "tar.bz2"), (LINUX, ANDROID)), (msys2("expat"), (MSYS2_PINS,)), (step("expat"), (LINUX, ANDROID))]),
+     [(tarball("expat", "tar.bz2"), (LINUX, ANDROID, MACOS)), (msys2("expat"), (MSYS2_PINS,)), (step("expat"), (LINUX, ANDROID, MACOS))]),
+    # the macOS cross is the only build that takes libevent from source: the native leg has the bottle of brew
+    ("libevent", "libevent/libevent", rf"release-{VERSION}-stable",
+     [(rf"\blibevent-{VERSION}-stable\.tar\.gz", (MACOS,)), (step("libevent"), (MACOS,))]),
     ("libsodium", "jedisct1/libsodium", rf"{VERSION}-RELEASE",
-     [(tarball("libsodium", "tar.gz"), (ANDROID,)), (msys2("libsodium"), (MSYS2_PINS, README)), (step("libsodium"), (ANDROID,))]),
+     [(tarball("libsodium", "tar.gz"), (ANDROID, MACOS)), (msys2("libsodium"), (MSYS2_PINS, README)), (step("libsodium"), (ANDROID, MACOS))]),
     ("zeromq", "zeromq/libzmq", rf"v{VERSION}",
-     [(tarball("zeromq", "tar.gz"), (ANDROID,)), (msys2("zeromq"), (MSYS2_PINS, README)), (step("zeromq"), (ANDROID,))]),
+     [(tarball("zeromq", "tar.gz"), (ANDROID, MACOS)), (msys2("zeromq"), (MSYS2_PINS, README)), (step("zeromq"), (ANDROID, MACOS))]),
     # Windows has the Boost of MSYS2, which is another one. The key of the cache of the build has to follow the version
     ("boost", "boostorg/boost", rf"boost-{VERSION}",
      [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, MACOS)),

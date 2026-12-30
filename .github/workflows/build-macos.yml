@@ -19,6 +19,16 @@ jobs:
 
     env:
       MARCH: ${{ matrix.march }}
+      # the arch that the compilers target: arm64 natively, x86_64 across the -arch flag, which the apple toolchain carries
+      # from the arm64 host. the builds of autotools read CFLAGS, CXXFLAGS and LDFLAGS, and cmake seeds its own flags from
+      # them, so every step inherits the target
+      CROSS: ${{ matrix.cross }}
+      CFLAGS: -arch ${{ matrix.cross }}
+      CXXFLAGS: -arch ${{ matrix.cross }}
+      LDFLAGS: -arch ${{ matrix.cross }}
+      # cmake seeds the flags of its assembly language from this one and from no other: the randomx jit carries
+      # x86_64 assembly, which the assembler of the arm64 host would read as arm without it
+      ASMFLAGS: -arch ${{ matrix.cross }}
       MACOSX_DEPLOYMENT_TARGET: "11.0"
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       # every project gets ccache as the compiler launcher, and monero-project's own detection of it is turned off, so that it is not wrapped twice
@@ -33,14 +43,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # the x86_64 one is cross-compiled on the pool of the arm64 one: the pool of macos-15-intel is gone - homebrew
+          # stopped building the intel bottles, so its brew builds every formula from source, which no budget holds - and
+          # its runners are scarce. rosetta runs the probes of configure on the x86_64 target from the arm64 host
           - os: macos-15
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
-          - os: macos-15-intel
+            cross: arm64
+          - os: macos-15
             arch: mac-x86_64
             cpu: x86_64
-            march: x86-64
+            # not a -march that the apple clang would take: the "default" of monero's own macos builds, which
+            # passes no -march at all - the -arch of the flags above carries the target
+            march: default
+            cross: x86_64
 
     steps:
       - name: Checkout repository
@@ -61,7 +78,20 @@ jobs:
           HOMEBREW_NO_INSTALL_UPGRADE: "1"
           HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
-          brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
+          # the cross takes no library from brew: the bottles are arm64. its linked libraries build from source below, at
+          # the versions that the pins of the other builds name, and only the tools come from brew, which run natively
+          # whatever the target arch is
+          if [ "$CROSS" = arm64 ]; then
+            brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
+          else
+            brew install ccache libunwind-headers protobuf libnghttp2
+            # the image carries libsodium of the arm64 host as a bottle, which the finds of the build would take before
+            # the one of /usr/local that the cross built, and the linker would leave out of the link for its arch. unlink
+            # it, as the openssl below, so that the finds reach the cross one
+            if brew list --versions libsodium > /dev/null 2>&1; then
+              brew unlink libsodium
+            fi
+          fi
           # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
           echo "OPENSSL_ROOT_DIR=$GITHUB_WORKSPACE/openssl-install" >> "$GITHUB_ENV"
           # brew has openssl too, for the formulae that depend on it, and links it into its prefix (/opt/homebrew on arm64, /usr/local on intel, where
@@ -126,9 +156,62 @@ jobs:
           echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz" | shasum -a 256 -c
           tar xzf openssl-3.5.10.tar.gz
           cd openssl-3.5.10
-          ./config --prefix="$OPENSSL_ROOT_DIR" --openssldir=/etc/ssl --libdir=lib no-shared no-tests no-docs no-dso no-module
+          # openssl names its target: the one of the cross is not the one of the host
+          target=darwin64-arm64-cc
+          [ "$CROSS" = x86_64 ] && target=darwin64-x86_64-cc
+          ./Configure $target --prefix="$OPENSSL_ROOT_DIR" --openssldir=/etc/ssl --libdir=lib no-shared no-tests no-docs no-dso no-module
           make -j3
           make install_sw
+
+      # the libraries that the native leg takes from brew, built from source for the cross at the versions that the
+      # pins of the other builds name: the bottles of brew are arm64. CFLAGS, CXXFLAGS and LDFLAGS carry the arch
+      - name: Install expat 2.11.0 (static)
+        if: matrix.cpu == 'x86_64'
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.bz2
+          echo "e4fad0deffe151dbb4ba23226211a4c607765bebfbe02772db3644a928482777  expat-2.11.0.tar.bz2" | shasum -a 256 -c
+          tar xf expat-2.11.0.tar.bz2
+          cd expat-2.11.0
+          ./configure --prefix=/usr/local --enable-static --disable-shared --without-docbook --without-examples --without-tests
+          make -j3
+          sudo make install
+          test -s /usr/local/lib/libexpat.a
+
+      - name: Install libsodium 1.0.22 (static)
+        if: matrix.cpu == 'x86_64'
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/jedisct1/libsodium/releases/download/1.0.22-RELEASE/libsodium-1.0.22.tar.gz
+          echo "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349  libsodium-1.0.22.tar.gz" | shasum -a 256 -c
+          tar xzf libsodium-1.0.22.tar.gz
+          cd libsodium-1.0.22
+          ./configure --prefix=/usr/local --enable-static --disable-shared --with-pic
+          make -j3
+          sudo make install
+          test -s /usr/local/lib/libsodium.a
+
+      - name: Install libevent 2.1.13 (static)
+        if: matrix.cpu == 'x86_64'
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz
+          echo "f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c  libevent-2.1.13-stable.tar.gz" | shasum -a 256 -c
+          tar xzf libevent-2.1.13-stable.tar.gz
+          cd libevent-2.1.13-stable
+          ./configure --prefix=/usr/local --enable-static --disable-shared --with-pic --disable-samples --disable-libevent-reg --disable-openssl
+          make -j3
+          sudo make install
+          test -s /usr/local/lib/libevent.a
+
+      - name: Install zeromq 4.3.5 (static)
+        if: matrix.cpu == 'x86_64'
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/zeromq/libzmq/releases/download/v4.3.5/zeromq-4.3.5.tar.gz
+          echo "6653ef5910f17954861fe72332e68b03ca6e4d9c7160eb3a8de5a5a913bfab43  zeromq-4.3.5.tar.gz" | shasum -a 256 -c
+          tar xzf zeromq-4.3.5.tar.gz
+          cd zeromq-4.3.5
+          ./configure --prefix=/usr/local --enable-static --disable-shared --with-pic --with-libsodium=/usr/local --disable-Werror
+          make -j3
+          sudo make install
+          test -s /usr/local/lib/libzmq.a
 
       - name: Install unbound 1.26.3 (static)
         run: |
@@ -147,19 +230,37 @@ jobs:
           # brew's prefix and not /usr/local: monero-cpp and monero-c have no include path for libsodium, and get the one of brew from the
           # include directory of unbound, which was the prefix of brew when unbound came from there
           # no LTO, which configure turns on when CFLAGS is empty: it makes the link of the library slow
-          ./configure --prefix="$(brew --prefix)" --with-libexpat="$(brew --prefix expat)" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic --disable-flto
+          # the prefix of the cross is /usr/local and not the one of brew, which holds the arm64 bottles: the libraries
+          # that it builds from source go to /usr/local, and the include directory of unbound carries the headers of
+          # libsodium to monero-cpp and monero-c, as the one of brew does for the native leg
+          prefix="$(brew --prefix)"
+          expat="$(brew --prefix expat)"
+          if [ "$CROSS" = x86_64 ]; then
+            prefix=/usr/local
+            expat=/usr/local
+          fi
+          ./configure --prefix="$prefix" --with-libexpat="$expat" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic --disable-flto
           make -j3
           sudo make install
-          test -s "$(brew --prefix)/lib/libunbound.a"
+          test -s "$prefix/lib/libunbound.a"
+
 
       - name: Install hidapi 0.14.0 (static)
+        env:
+          # cmake names the target arch itself, from CMAKE_OSX_ARCHITECTURES: the -arch that the environment
+          # carries for the builds of autotools would double it, and the two make clang build a universal
+          # binary, whose arm64 pass reads the x86_64 assembly of randomx and cryptonight as its own
+          CFLAGS: ""
+          CXXFLAGS: ""
+          LDFLAGS: ""
+          ASMFLAGS: ""
         run: |
           # brew has no static hidapi, so build it from source to get a standalone library
           curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
           echo "a5714234abe6e1f53647dd8cba7d69f65f71c558b7896ed218864ffcf405bcbd  hidapi-0.14.0.tar.gz" | shasum -a 256 -c
           tar xzf hidapi-0.14.0.tar.gz
           cd hidapi-hidapi-0.14.0
-          cmake -B build -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
+          cmake -B build -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_OSX_ARCHITECTURES="$CROSS" .
           cmake --build build
           sudo cmake --install build
 
@@ -190,7 +291,10 @@ jobs:
           cd boost_1_85_0
           ./bootstrap.sh --with-libraries=chrono,date_time,filesystem,locale,program_options,regex,serialization,system,thread
           # the prefix is in the workspace, so that no root is needed to build it and to cache it
-          ./b2 -j3 --prefix="$GITHUB_WORKSPACE/boost-install" cxxflags=-fPIC cflags=-fPIC link=static runtime-link=shared boost.locale.icu=off install
+          # b2 does not read the flags of the environment: the arch of the target goes to it the way the position
+          # independent code does. the cache of the x86_64 leg keeps the libraries that the pool of macos-15-intel
+          # built, which are the same arch
+          ./b2 -j3 --prefix="$GITHUB_WORKSPACE/boost-install" cxxflags="-fPIC -arch $CROSS" cflags="-fPIC -arch $CROSS" linkflags="-arch $CROSS" link=static runtime-link=shared boost.locale.icu=off install
 
       # only main saves, as it does for ccache. The cache is saved here and not at the end, so that a later failure does not lose it
       - name: Save boost
@@ -204,32 +308,61 @@ jobs:
         run: sudo cp -R boost-install/. /usr/local/
 
       - name: Build monero-project (static, Release)
+        env:
+          # cmake names the target arch itself, from CMAKE_OSX_ARCHITECTURES: the -arch that the environment
+          # carries for the builds of autotools would double it, and the two make clang build a universal
+          # binary, whose arm64 pass reads the x86_64 assembly of randomx and cryptonight as its own
+          CFLAGS: ""
+          CXXFLAGS: ""
+          LDFLAGS: ""
+          ASMFLAGS: ""
         run: |
           cd external/monero-cpp/external/monero-project
           mkdir -p build/release
           cd build/release
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
+          # the processor that the arch id names decides the jit of randomx and the march of its assembly: on the cross,
+          # the host names arm64, which picks the a64 one. the system processor is no way to tell it: project() takes
+          # the variable back from the host unless the whole cross mode is named. the arch id is the variable that
+          # the detection of monero reads when it is there, and that randomx inherits: the value that cmake itself
+          # computes on the native leg, so nothing changes there
+          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DARCH_ID=$CROSS -DCMAKE_OSX_ARCHITECTURES=$CROSS -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 
       - name: Build monero-cpp
+        env:
+          # cmake names the target arch itself, from CMAKE_OSX_ARCHITECTURES: the -arch that the environment
+          # carries for the builds of autotools would double it, and the two make clang build a universal
+          # binary, whose arm64 pass reads the x86_64 assembly of randomx and cryptonight as its own
+          CFLAGS: ""
+          CXXFLAGS: ""
+          LDFLAGS: ""
+          ASMFLAGS: ""
         run: |
           cd external/monero-cpp
           mkdir -p build
           cd build
           # shellcheck disable=SC2086
-          cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE ..
+          cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_ARCHITECTURES=$CROSS $CMAKE_CCACHE ..
           cmake --build . --target monero-cpp-static -j3
           cd ../../..
 
       - name: Build the monero-c library
+        env:
+          # cmake names the target arch itself, from CMAKE_OSX_ARCHITECTURES: the -arch that the environment
+          # carries for the builds of autotools would double it, and the two make clang build a universal
+          # binary, whose arm64 pass reads the x86_64 assembly of randomx and cryptonight as its own
+          CFLAGS: ""
+          CXXFLAGS: ""
+          LDFLAGS: ""
+          ASMFLAGS: ""
         run: |
           mkdir -p build
           cd build
           # shellcheck disable=SC2086
-          cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE ..
+          cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_ARCHITECTURES=$CROSS $CMAKE_CCACHE ..
           grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib' CMakeCache.txt
           cmake --build . -j3
           cd ..
