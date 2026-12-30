@@ -11,7 +11,7 @@ jobs:
   build:
     name: ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     # actions: write for the replacement of the ccache, which only main saves
     permissions:
       contents: read
@@ -49,9 +49,19 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      # the runner pool of macos-15-intel hangs in its brew install: the formulae that it has no bottles for
+      # on that pool - ccache and expat, since homebrew dropped the intel ones - build from source, which took
+      # the run down with them, and brew upgrades the outdated formulae of the image, which can be one built
+      # from source too. the guards leave the image alone, the source builds of the bottleless get the half
+      # hour they take, and a true hang still fails fast: the re-run takes another brew
       - name: Install brew formulae
+        timeout-minutes: 30
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
+          brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
           # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
           echo "OPENSSL_ROOT_DIR=$GITHUB_WORKSPACE/openssl-install" >> "$GITHUB_ENV"
           # brew has openssl too, for the formulae that depend on it, and links it into its prefix (/opt/homebrew on arm64, /usr/local on intel, where
