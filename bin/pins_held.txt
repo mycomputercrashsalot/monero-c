@@ -1,5 +1,5 @@
 # The releases that the pins stay behind of, one per line: the library as bin/check_pins.py names it, the release, and why. The check is quiet about
 # that release, and fails again when a newer one is out. Remove the line when the pin follows.
-boost 1.92.0 not tried: the builds are made with 1.85.0 (Windows has the 1.87.0 of MSYS2)
+boost 1.93.0 not tried: the builds are made with 1.85.0 (Windows has the 1.87.0 of MSYS2)
 libusb 1.0.30 not tried: the notes of the releases after 1.0.27 name no security fix
 hidapi 0.16.0 not tried: the notes of the releases after 0.14.0 name no security fix

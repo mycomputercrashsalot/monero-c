@@ -163,7 +163,7 @@ brew install cmake libsodium zmq libpgm expat libunwind-headers protobuf libeven
 ```
 
 Homebrew has no static Boost and hidapi, and its unbound is built with OpenSSL 4, which Boost.Asio does not build with, so build OpenSSL 3.5.10
-(the LTS), Boost 1.85.0, unbound 1.26.2 and hidapi 0.14.0 from source. Unlink `openssl@3`, `openssl@4` and `unbound` of Homebrew first, if they are
+(the LTS), Boost 1.85.0, unbound 1.26.3 and hidapi 0.14.0 from source. Unlink `openssl@3`, `openssl@4` and `unbound` of Homebrew first, if they are
 installed (`brew unlink`). The next commands, and the build, find OpenSSL through `OPENSSL_ROOT_DIR`:
 
 ```bash
@@ -174,9 +174,9 @@ export OPENSSL_ROOT_DIR="$HOME/openssl-3.5"
 curl -fsSLO https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
 tar xf boost_1_85_0.tar.bz2
 (cd boost_1_85_0 && ./bootstrap.sh --with-libraries=chrono,date_time,filesystem,locale,program_options,regex,serialization,system,thread && sudo ./b2 cxxflags=-fPIC cflags=-fPIC link=static runtime-link=shared boost.locale.icu=off install)
-curl -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
-tar xzf unbound-1.26.2.tar.gz
-(cd unbound-1.26.2 && ./configure --prefix="$(brew --prefix)" --with-libexpat="$(brew --prefix expat)" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic && make && sudo make install)
+curl -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz
+tar xzf unbound-1.26.3.tar.gz
+(cd unbound-1.26.3 && ./configure --prefix="$(brew --prefix)" --with-libexpat="$(brew --prefix expat)" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic && make && sudo make install)
 curl -fsSLO https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
 tar xzf hidapi-0.14.0.tar.gz
 (cd hidapi-hidapi-0.14.0 && cmake -B build -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 . && cmake --build build && sudo cmake --install build)
@@ -220,14 +220,14 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    for OpenSSL 4 and do not start with 3 otherwise:
    ```bash
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst
-   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.26.3-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
-   pacman -U mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
+   pacman -U mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.3-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
    ```
    The MINGW64 repository doesn't have zeromq and libsodium anymore either, so install the last versions from its archive:
    ```bash

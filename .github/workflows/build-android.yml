@@ -129,14 +129,14 @@ jobs:
           make -j3
           make install
 
-      - name: Install unbound 1.26.2 (static)
+      - name: Install unbound 1.26.3 (static)
         run: |
           # ccache wraps the compilers of the NDK that autotools take from the environment
           export CC="ccache $CC" CXX="ccache $CXX"
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
-          echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | sha256sum -c
-          tar xzf unbound-1.26.2.tar.gz
-          cd unbound-1.26.2
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz
+          echo "9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04  unbound-1.26.3.tar.gz" | sha256sum -c
+          tar xzf unbound-1.26.3.tar.gz
+          cd unbound-1.26.3
           ./configure --host="$ANDROID_TRIPLE" --prefix="$PREFIX" --with-libexpat="$PREFIX" --with-ssl="$PREFIX" --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --without-pythonmodule --without-pyunbound
           make -j3
           make install
